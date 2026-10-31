@@ -1,4 +1,4 @@
-package com.univalle.parqueaderoapp.feature.mapa
+package com.univalle.parqueaderoapp.ui.mapa
 
 import com.univalle.parqueaderoapp.domain.model.Coordenada
 import com.univalle.parqueaderoapp.domain.model.ParqueaderoCercano
