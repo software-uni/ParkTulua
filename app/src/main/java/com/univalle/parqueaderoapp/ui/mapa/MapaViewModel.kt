@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.univalle.parqueaderoapp.data.parqueaderos.ParqueaderoRepository
 import com.univalle.parqueaderoapp.domain.model.FiltroMapa
 import com.univalle.parqueaderoapp.domain.model.ParqueaderoMapa
-import com.univalle.parqueaderoapp.feature.mapa.MapaUiState
+import com.univalle.parqueaderoapp.ui.mapa.MapaUiState
 import com.univalle.parqueaderoapp.domain.model.PermisoUbicacion
 import com.univalle.parqueaderoapp.domain.repository.UbicacionRepository
 import com.univalle.parqueaderoapp.domain.usecase.CalcularParqueaderosCercanosUseCase
