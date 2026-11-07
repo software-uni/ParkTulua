@@ -16,4 +16,7 @@ object SupabaseConfig {
     //2. Vehiculo
     val URL_REGISTRAR_VEHICULO: String = "$REST_URL/rpc/registrar_vehiculo"
     val URL_QUITAR_VEHICULO: String = "$REST_URL/rpc/quitar_vehiculo"
+
+    //3. Calificacion
+    val URL_REGISTRAR_CALIFICACION: String = "$REST_URL/rpc/registrar_calificacion"
 }
