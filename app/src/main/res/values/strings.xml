@@ -23,5 +23,12 @@
     <string name="mapa_a_distancia">A %1$s de ti</string>
     <string name="mapa_direccion_distancia">%1$s · a %2$s de ti</string>
     <string name="mapa_tarifa_para">Tarifa para %1$s</string>
+    <string name="mapa_volver">Volver</string>
+    <string name="mapa_ver_todos">Ver todos</string>
+    <string name="mapa_servicios_parqueadero">Servicios del parqueadero</string>
+    <string name="mapa_cupos_libres_ahora">Cupos libres ahora</string>
+    <string name="mapa_libres">libres</string>
+    <string name="mapa_tarifa_por_hora">%1$s / hora</string>
+    <string name="mapa_duracion_min">%d min</string>
     <string name="title_activity_tarjeta">Tarjeta</string>
 </resources>

@@ -52,6 +52,8 @@ val Piel = Color(0xFFF2C7A5)
 val SombraSuave = Color(0x241F1A3B)  // rgba(31,26,59,0.14): tarjetas y pines
 val SombraBoton = Color(0x596E5CD1)  // rgba(110,92,209,0.35): botón principal
 
+val AcentoHalo = Color(0x2E1F9BB0)  // Acento al 18 %: halo de la ubicación del usuario
+
 // ===== Espaciado y radios (en dp, usar con .dp) =====
 object Espaciado {
     const val E4 = 4

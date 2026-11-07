@@ -18,5 +18,6 @@ data class ParqueaderoMapa(
     val calificacionPromedio: Double?,
     val calificacionesTotal: Int,
     val tarifaDesde: Double?,
-    val tipos: List<TipoDisponibilidad>
+    val tipos: List<TipoDisponibilidad>,
+    val servicios: List<Servicio> = emptyList()
 )

@@ -12,4 +12,12 @@
         <item quantity="one">%d cupo libre</item>
         <item quantity="other">%d cupos libres</item>
     </plurals>
+    <plurals name="mapa_servicios">
+        <item quantity="one">%d servicio</item>
+        <item quantity="other">%d servicios</item>
+    </plurals>
+    <plurals name="mapa_servicios_disponibles">
+        <item quantity="one">%d disponible</item>
+        <item quantity="other">%d disponibles</item>
+    </plurals>
 </resources>

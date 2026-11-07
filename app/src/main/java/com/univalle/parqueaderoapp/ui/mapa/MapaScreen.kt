@@ -57,7 +57,7 @@ import com.univalle.parqueaderoapp.ui.theme.BodyS
 import com.univalle.parqueaderoapp.ui.theme.TextoBoton
 
 @Composable
-fun MapaScreen(viewModel: MapaViewModel) {
+fun MapaScreen(viewModel: MapaViewModel, onVerDetalle: ()  -> Unit) {
     val context = LocalContext.current
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
     var permisoSolicitado by rememberSaveable { mutableStateOf(false) }
@@ -142,7 +142,8 @@ fun MapaScreen(viewModel: MapaViewModel) {
                         cercano = seleccionado,
                         onNavegar = {
                             abrirNavegacion(context, Coordenada(latitud = p.latitud, longitud = p.longitud), p.nombre)
-                        }
+                        },
+                        onVerTodos = onVerDetalle
                     )
                 }
                 estado.parqueaderos.isNotEmpty() -> HojaResultados(

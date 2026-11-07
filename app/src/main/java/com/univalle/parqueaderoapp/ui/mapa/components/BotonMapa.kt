@@ -1,4 +1,4 @@
-package com.univalle.parqueaderoapp.ui.shared.botones
+package com.univalle.parqueaderoapp.ui.mapa.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
