@@ -11,5 +11,7 @@ object FormatoUtils {
         else String.format(LOCALE_CO, "%.1f km", metros / 1000.0)
 
     fun tarifa(valor: Double): String =
-        NumberFormat.getCurrencyInstance(LOCALE_CO).apply { maximumFractionDigits = 0 }.format(valor)
+    "\$" + NumberFormat.getIntegerInstance(LOCALE_CO).format(valor)
+
+    fun calificacion(valor: Double): String = String.format(LOCALE_CO, "%.1f", valor)
 }

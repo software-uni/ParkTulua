@@ -22,7 +22,21 @@ object MapaGeoJson {
         )
 
     fun usuario(ubicacion: Coordenada?): String =
-        coleccion(listOfNotNull(ubicacion?.let { punto(it.latitud, it.longitud) }))
+        JsonObject().apply {
+            addProperty("type", "FeatureCollection")
+            add("features", JsonArray().apply {
+                ubicacion?.let {
+                    add(JsonObject().apply {
+                        addProperty("type", "Feature")
+                        add("properties", JsonObject())
+                        add("geometry", JsonObject().apply {
+                            addProperty("type", "Point")
+                            add("coordinates", JsonArray().apply { add(it.longitud); add(it.latitud) })
+                        })
+                    })
+                }
+            })
+        }.toString()
 
     fun idDeFeature(featureJson: String): String? = runCatching {
         JsonParser.parseString(featureJson).asJsonObject

@@ -29,6 +29,7 @@ val Neutro600 = Color(0xFF6B7088)   // texto secundario Texto secundario
 val Neutro300 = Color(0xFFD9D5EE)  //Líneas y elementos inactivos
 val Neutro100 = Color(0xFFF1EFFA) //Fondos suaves
 val Neutro0 = Color(0xFFFFFFFF) //Tarjetas y botones
+val Neutro = Color(0xFFFFFFFF)
 val FondoApp = Color(0xFFF7F6FD) //Fondo de las pantallas
 val BordeSuave = Color(0xFFE3E0F3) //	Bordes de tarjetas y campos
 
@@ -48,12 +49,16 @@ val GrisLila = Color(0xFFA3A1B8)
 val GrisLilaClaro = Color(0xFFF0EFF6)
 val Piel = Color(0xFFF2C7A5)
 
+val SombraSuave = Color(0x241F1A3B)  // rgba(31,26,59,0.14): tarjetas y pines
+val SombraBoton = Color(0x596E5CD1)  // rgba(110,92,209,0.35): botón principal
+
 // ===== Espaciado y radios (en dp, usar con .dp) =====
 object Espaciado {
     const val E4 = 4
     const val E8 = 8
     const val E12 = 12
     const val E16 = 16
+    const val E20 = 20
     const val E24 = 24
     const val E32 = 32
     const val E48 = 48
@@ -62,6 +67,10 @@ object Espaciado {
 object Radios {
     const val R8 = 8
     const val R12 = 12
+    const val R14 = 14
     const val R16 = 16
+    const val R18 = 18
+    const val R20 = 20
+    const val R28 = 28
     const val Pill = 999
 }

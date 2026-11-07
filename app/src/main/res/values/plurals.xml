@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="mapa_parqueaderos_cerca">
+        <item quantity="one">%d parqueadero con cupo cerca</item>
+        <item quantity="other">%d parqueaderos con cupo cerca</item>
+    </plurals>
+    <plurals name="mapa_cupos">
+        <item quantity="one">%d cupo</item>
+        <item quantity="other">%d cupos</item>
+    </plurals>
+    <plurals name="mapa_cupos_libres">
+        <item quantity="one">%d cupo libre</item>
+        <item quantity="other">%d cupos libres</item>
+    </plurals>
+</resources>

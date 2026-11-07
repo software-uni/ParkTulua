@@ -10,14 +10,18 @@
     <string name="marca_nombre">Park Tuluá</string>
     <string name="marca_lema">Tu cupo, sin vueltas</string>
     <string name="mapa_titulo">Mapa</string>
-    <string name="mapa_cerrar">Cerrar</string>
     <string name="mapa_navegar">Navegar</string>
-    <string name="mapa_distancia_linea_recta">A %1$s en línea recta</string>
-    <string name="mapa_tipo_cupos">%1$s: %2$d con cupo</string>
-    <string name="mapa_tarifa_hora">%1$s por hora</string>
     <string name="mapa_error_parqueaderos">No pudimos cargar los parqueaderos.</string>
     <string name="mapa_reintentar">Reintentar</string>
     <string name="mapa_sin_parqueaderos_cerca">No hay parqueaderos con cupo cerca de ti.</string>
     <string name="mapa_sin_ubicacion">Activa tu ubicación para ver los parqueaderos cercanos.</string>
+    <string name="mapa_buscar">Buscar parqueadero o dirección</string>
+    <string name="mapa_reservar_cupo">Reservar cupo</string>
+    <string name="mapa_mi_ubicacion">Mi ubicación</string>
+    <string name="mapa_por_hora">por hora</string>
+    <string name="mapa_por_hora_barra">/ hora</string>
+    <string name="mapa_a_distancia">A %1$s de ti</string>
+    <string name="mapa_direccion_distancia">%1$s · a %2$s de ti</string>
+    <string name="mapa_tarifa_para">Tarifa para %1$s</string>
     <string name="title_activity_tarjeta">Tarjeta</string>
 </resources>
