@@ -12,6 +12,9 @@ import com.univalle.parqueaderoapp.data.vehiculos.VehiculoRepository
 import com.univalle.parqueaderoapp.ui.auth.screen.AuthViewModel
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilViewModel
 import com.univalle.parqueaderoapp.ui.vehiculo.screen.AgregarVehiculoViewModel
+import com.univalle.parqueaderoapp.data.calificacion.CalificacionRepository
+import com.univalle.parqueaderoapp.data.calificacion.SupabaseCalificacionRepository
+import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionViewModel
 import okhttp3.OkHttpClient
 import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.viewmodel.dsl.viewModel
@@ -34,6 +37,7 @@ val appModule = module {
     // --- Repositorios ---
     single<AuthRepository> { FirebaseAuthRepository(get()) }
     single<VehiculoRepository> { SupabaseVehiculoRepository(get(), get(), get()) }
+    single<CalificacionRepository> { SupabaseCalificacionRepository(get(), get()) }
     single<UsuarioRepository> {
         SupabaseUsuarioRepository(
             auth = get(),
@@ -46,4 +50,6 @@ val appModule = module {
     viewModel { AuthViewModel(get(), get(), get()) }
     viewModel { PerfilViewModel(get(), get(), get()) }
     viewModel { AgregarVehiculoViewModel(get()) }
+    viewModel { (estanciaId: String, parqueadero: String, servicio: String) ->
+        CalificacionViewModel(get(), estanciaId, parqueadero, servicio) }
 }
