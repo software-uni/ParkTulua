@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.univalle.parqueaderoapp.data.parqueaderos.ParqueaderoRepository
 import com.univalle.parqueaderoapp.domain.model.FiltroMapa
 import com.univalle.parqueaderoapp.domain.model.ParqueaderoMapa
-import com.univalle.parqueaderoapp.feature.mapa.MapaUiState
+import com.univalle.parqueaderoapp.ui.mapa.MapaUiState
 import com.univalle.parqueaderoapp.domain.model.PermisoUbicacion
 import com.univalle.parqueaderoapp.domain.repository.UbicacionRepository
 import com.univalle.parqueaderoapp.domain.usecase.CalcularParqueaderosCercanosUseCase
@@ -25,7 +25,6 @@ class MapaViewModel(
     val uiState: StateFlow<MapaUiState> = _uiState.asStateFlow()
 
     private var todosLosParqueaderos: List<ParqueaderoMapa> = emptyList()
-    private val filtro = FiltroMapa()
 
     init {
         cargarParqueaderos()
@@ -59,13 +58,35 @@ class MapaViewModel(
             parqueaderoRepository.obtenerParqueaderos()
                 .onSuccess { lista ->
                     todosLosParqueaderos = lista
-                    _uiState.update { it.copy(cargandoParqueaderos = false) }
+                    val tipos = lista.flatMap { it.tipos }
+                        .associate { it.tipoCodigo to it.tipoNombre }
+                        .entries.sortedBy { it.value }
+                        .associate { it.key to it.value }
+                    _uiState.update { it.copy(cargandoParqueaderos = false, tiposFiltro = tipos) }
                     recalcularCercanos()
                 }
                 .onFailure {
                     _uiState.update { it.copy(cargandoParqueaderos = false, errorParqueaderos = true) }
                 }
         }
+    }
+
+    fun alternarTipo(codigo: String) {
+        _uiState.update {
+            it.copy(tipoSeleccionado = if (it.tipoSeleccionado == codigo) null else codigo)
+        }
+        recalcularCercanos()
+    }
+
+    private fun recalcularCercanos() {
+        val estado = _uiState.value
+        val origen = estado.ubicacion
+        val cercanos = if (origen == null) emptyList()
+        else calcularCercanos(todosLosParqueaderos, origen, FiltroMapa(tipoCodigo = estado.tipoSeleccionado))
+        val seleccionActual = estado.seleccionado?.let { sel ->
+            cercanos.firstOrNull { it.parqueadero.id == sel.parqueadero.id }
+        }
+        _uiState.update { it.copy(parqueaderos = cercanos, seleccionado = seleccionActual) }
     }
 
     fun seleccionar(parqueaderoId: String) {
@@ -78,14 +99,4 @@ class MapaViewModel(
         _uiState.update { it.copy(seleccionado = null) }
     }
 
-    private fun recalcularCercanos() {
-        val estado = _uiState.value
-        val origen = estado.ubicacion
-        val cercanos = if (origen == null) emptyList()
-        else calcularCercanos(todosLosParqueaderos, origen, filtro)
-        val seleccionActual = estado.seleccionado?.let { sel ->
-            cercanos.firstOrNull { it.parqueadero.id == sel.parqueadero.id }
-        }
-        _uiState.update { it.copy(parqueaderos = cercanos, seleccionado = seleccionActual) }
-    }
 }

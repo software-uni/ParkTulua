@@ -6,7 +6,7 @@ import com.univalle.parqueaderoapp.data.auth.AuthRepository
 import com.univalle.parqueaderoapp.data.auth.FirebaseAuthRepository
 import com.univalle.parqueaderoapp.data.parqueaderos.ParqueaderoRepository
 import com.univalle.parqueaderoapp.data.repository.PlayServicesUbicacionRepository
-import com.univalle.parqueaderoapp.data.repository.SupabaseParqueaderoRepository
+import com.univalle.parqueaderoapp.data.parqueaderos.SupabaseParqueaderoRepository
 import com.univalle.parqueaderoapp.data.usuario.FotoPerfilLocal
 import com.univalle.parqueaderoapp.data.usuario.SupabaseUsuarioRepository
 import com.univalle.parqueaderoapp.data.usuario.UsuarioRepository

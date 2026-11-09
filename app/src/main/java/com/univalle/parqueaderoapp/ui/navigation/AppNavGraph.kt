@@ -34,6 +34,10 @@ import com.univalle.parqueaderoapp.ui.shared.navegacion.BarraNavegacion
 import com.univalle.parqueaderoapp.ui.shared.screens.PantallaProvisional
 import com.univalle.parqueaderoapp.ui.vehiculo.screen.AgregarVehiculoScreen
 import org.koin.androidx.compose.koinViewModel
+import androidx.compose.runtime.remember
+import com.univalle.parqueaderoapp.core.util.abrirNavegacion
+import com.univalle.parqueaderoapp.domain.model.Coordenada
+import com.univalle.parqueaderoapp.ui.mapa.DetalleParqueaderoScreen
 
 object AppScreens {
     const val LOGIN_SCREEN = "login_screen"
@@ -44,6 +48,7 @@ object AppScreens {
     const val PERFIL_SCREEN = "perfil_screen"
     const val EDITAR_PERFIL_SCREEN = "editar_perfil_screen"
     const val AGREGAR_VEHICULO_SCREEN = "agregar_vehiculo_screen"
+    const val DETALLE_PARQUEADERO_SCREEN = "detalle_parqueadero_screen"
 }
 
 
@@ -143,7 +148,42 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                 popExitTransition = { fadeOut(animationSpec = tween(300)) }
             ) {
                 val mapaViewModel: MapaViewModel = koinViewModel()
-                MapaScreen(viewModel = mapaViewModel)
+                MapaScreen(
+                    viewModel = mapaViewModel,
+                    onVerDetalle = {
+                        navController.navigate(AppScreens.DETALLE_PARQUEADERO_SCREEN) { launchSingleTop = true}
+                    }
+                )
+            }
+
+            composable(
+                route = AppScreens.DETALLE_PARQUEADERO_SCREEN,
+                enterTransition = { slideInHorizontally(initialOffsetX = { it }) },
+                exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) },
+                popEnterTransition = { slideInHorizontally(initialOffsetX = { -it }) },
+                popExitTransition = { slideOutHorizontally(targetOffsetX = { it }) }
+            ) { entradaActual ->
+                val entradaMapa = remember(entradaActual) {
+                    navController.getBackStackEntry(AppScreens.MAPA_SCREEN)
+                }
+                val mapaViewModel: MapaViewModel = koinViewModel(viewModelStoreOwner = entradaMapa)
+                val estado by mapaViewModel.uiState.collectAsState()
+                val seleccionado = estado.seleccionado
+
+                LaunchedEffect(seleccionado == null) {
+                    if (seleccionado == null) navController.popBackStack()
+                }
+
+                seleccionado?.let { cercano ->
+                    val p = cercano.parqueadero
+                    DetalleParqueaderoScreen(
+                        cercano = cercano,
+                        onVolver = { navController.popBackStack() },
+                        onNavegar = {
+                            abrirNavegacion(contexto, Coordenada(latitud = p.latitud, longitud = p.longitud), p.nombre)
+                        }
+                    )
+                }
             }
 
             composable(AppScreens.RESERVAS_SCREEN) { PantallaProvisional("Reservas") }

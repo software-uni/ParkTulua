@@ -13,5 +13,7 @@ data class MapaUiState(
     val cargandoParqueaderos: Boolean = false,
     val parqueaderos: List<ParqueaderoCercano> = emptyList(),
     val seleccionado: ParqueaderoCercano? = null,
-    val errorParqueaderos: Boolean = false
+    val errorParqueaderos: Boolean = false,
+    val tipoSeleccionado: String? = null,
+    val tiposFiltro: Map<String, String> = emptyMap()   // codigo -> nombre, ordenado por nombre
 )

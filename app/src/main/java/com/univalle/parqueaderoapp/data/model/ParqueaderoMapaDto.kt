@@ -12,7 +12,8 @@ data class ParqueaderoMapaDto(
     @SerializedName("calificacion_promedio") val calificacionPromedio: Double?,
     @SerializedName("calificaciones_total") val calificacionesTotal: Int?,
     @SerializedName("tarifa_desde") val tarifaDesde: Double?,
-    @SerializedName("tipos") val tipos: List<TipoDisponibilidadDto>?
+    @SerializedName("tipos") val tipos: List<TipoDisponibilidadDto>?,
+    @SerializedName("servicios") val servicios: List<ServicioDto>?
 )
 
 fun ParqueaderoMapaDto.toDomainOrNull(): ParqueaderoMapa? {
@@ -29,6 +30,7 @@ fun ParqueaderoMapaDto.toDomainOrNull(): ParqueaderoMapa? {
         calificacionPromedio = calificacionPromedio,
         calificacionesTotal = calificacionesTotal ?: 0,
         tarifaDesde = tarifaDesde,
-        tipos = tipos.orEmpty().mapNotNull { it.toDomainOrNull() }
+        tipos = tipos.orEmpty().mapNotNull { it.toDomainOrNull() },
+        servicios = servicios.orEmpty().mapNotNull { it.toDomainOrNull() }
     )
 }

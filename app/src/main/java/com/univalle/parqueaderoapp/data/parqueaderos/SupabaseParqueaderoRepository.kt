@@ -1,11 +1,10 @@
-package com.univalle.parqueaderoapp.data.repository
+package com.univalle.parqueaderoapp.data.parqueaderos
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.univalle.parqueaderoapp.data.auth.AuthRepository
 import com.univalle.parqueaderoapp.data.model.ParqueaderoMapaDto
 import com.univalle.parqueaderoapp.data.model.toDomainOrNull
-import com.univalle.parqueaderoapp.data.parqueaderos.ParqueaderoRepository
 import com.univalle.parqueaderoapp.data.supabase.SupabaseConfig
 import com.univalle.parqueaderoapp.domain.model.ParqueaderoMapa
 import kotlinx.coroutines.CancellationException
