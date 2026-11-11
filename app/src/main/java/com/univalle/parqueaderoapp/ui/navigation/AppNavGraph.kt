@@ -34,6 +34,14 @@ import com.univalle.parqueaderoapp.ui.shared.navegacion.BarraNavegacion
 import com.univalle.parqueaderoapp.ui.shared.screens.PantallaProvisional
 import com.univalle.parqueaderoapp.ui.vehiculo.screen.AgregarVehiculoScreen
 import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
+import android.net.Uri
+import android.widget.Toast
+import com.univalle.parqueaderoapp.R
+import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionScreen
+import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionViewModel
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.compose.runtime.remember
 import com.univalle.parqueaderoapp.core.util.abrirNavegacion
 import com.univalle.parqueaderoapp.domain.model.Coordenada
@@ -48,6 +56,17 @@ object AppScreens {
     const val PERFIL_SCREEN = "perfil_screen"
     const val EDITAR_PERFIL_SCREEN = "editar_perfil_screen"
     const val AGREGAR_VEHICULO_SCREEN = "agregar_vehiculo_screen"
+
+    const val CALIFICACION_SCREEN = "calificacion_screen"
+    const val ARG_ESTANCIA_ID = "estanciaId"
+    const val ARG_PARQUEADERO = "parqueadero"
+    const val ARG_SERVICIO = "servicio"
+    const val CALIFICACION_RUTA =
+        "$CALIFICACION_SCREEN/{$ARG_ESTANCIA_ID}?$ARG_PARQUEADERO={$ARG_PARQUEADERO}&$ARG_SERVICIO={$ARG_SERVICIO}"
+
+    fun rutaCalificacion(estanciaId: String, parqueadero: String, servicio: String = ""): String =
+        "$CALIFICACION_SCREEN/${Uri.encode(estanciaId)}" +
+                "?$ARG_PARQUEADERO=${Uri.encode(parqueadero)}&$ARG_SERVICIO=${Uri.encode(servicio)}"
     const val DETALLE_PARQUEADERO_SCREEN = "detalle_parqueadero_screen"
 }
 
@@ -187,6 +206,52 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
             }
 
             composable(AppScreens.RESERVAS_SCREEN) { PantallaProvisional("Reservas") }
+
+            // Ruta de Calificación (aparece al terminar el pago de una estancia finalizada)
+            composable(
+                route = AppScreens.CALIFICACION_RUTA,
+                arguments = listOf(
+                    navArgument(AppScreens.ARG_ESTANCIA_ID) { type = NavType.StringType },
+                    navArgument(AppScreens.ARG_PARQUEADERO) {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    },
+                    navArgument(AppScreens.ARG_SERVICIO) {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    }
+                ),
+                enterTransition = { slideInVertically(initialOffsetY = { it }) },
+                exitTransition = { slideOutVertically(targetOffsetY = { it }) },
+                popEnterTransition = { slideInVertically(initialOffsetY = { -it }) },
+                popExitTransition = { slideOutVertically(targetOffsetY = { it }) }
+            ) { entrada ->
+                val estanciaId = entrada.arguments?.getString(AppScreens.ARG_ESTANCIA_ID).orEmpty()
+                val parqueadero = entrada.arguments?.getString(AppScreens.ARG_PARQUEADERO).orEmpty()
+                val servicio = entrada.arguments?.getString(AppScreens.ARG_SERVICIO).orEmpty()
+
+                val calificacionViewModel: CalificacionViewModel = koinViewModel(
+                    parameters = { parametersOf(estanciaId, parqueadero, servicio) }
+                )
+                val estado by calificacionViewModel.uiState.collectAsState()
+
+                // Al enviarse bien: agradece y vuelve a donde estaba el usuario.
+                LaunchedEffect(estado.enviado) {
+                    if (estado.enviado) {
+                        Toast.makeText(contexto, R.string.calificacion_gracias, Toast.LENGTH_SHORT).show()
+                        navController.popBackStack()
+                    }
+                }
+
+                CalificacionScreen(
+                    estado = estado,
+                    onValoracionClick = calificacionViewModel::onValoracionSeleccionada,
+                    onMotivoClick = calificacionViewModel::onMotivoClick,
+                    onComentarioChange = calificacionViewModel::onComentarioChange,
+                    onEnviarClick = calificacionViewModel::onEnviar,
+                    onAhoraNoClick = { navController.popBackStack() }
+                )
+            }
 
             // 5. Ruta de Perfil (Con Koin y transiciones animadas)
             composable(
