@@ -4,12 +4,18 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.gson.Gson
 import com.univalle.parqueaderoapp.data.auth.AuthRepository
 import com.univalle.parqueaderoapp.data.auth.FirebaseAuthRepository
+import com.univalle.parqueaderoapp.data.parqueaderos.ParqueaderoRepository
+import com.univalle.parqueaderoapp.data.repository.PlayServicesUbicacionRepository
+import com.univalle.parqueaderoapp.data.parqueaderos.SupabaseParqueaderoRepository
 import com.univalle.parqueaderoapp.data.usuario.FotoPerfilLocal
 import com.univalle.parqueaderoapp.data.usuario.SupabaseUsuarioRepository
 import com.univalle.parqueaderoapp.data.usuario.UsuarioRepository
 import com.univalle.parqueaderoapp.data.vehiculos.SupabaseVehiculoRepository
 import com.univalle.parqueaderoapp.data.vehiculos.VehiculoRepository
+import com.univalle.parqueaderoapp.domain.repository.UbicacionRepository
+import com.univalle.parqueaderoapp.domain.usecase.CalcularParqueaderosCercanosUseCase
 import com.univalle.parqueaderoapp.ui.auth.screen.AuthViewModel
+import com.univalle.parqueaderoapp.ui.mapa.MapaViewModel
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilViewModel
 import com.univalle.parqueaderoapp.ui.vehiculo.screen.AgregarVehiculoViewModel
 import com.univalle.parqueaderoapp.data.calificacion.CalificacionRepository
@@ -45,6 +51,9 @@ val appModule = module {
             gson = get()
         )
     }
+    single<UbicacionRepository> { PlayServicesUbicacionRepository(androidContext()) }
+    single<ParqueaderoRepository> { SupabaseParqueaderoRepository(get(), get(), get()) }
+    factory { CalcularParqueaderosCercanosUseCase() }
 
     // --- ViewModels ---
     viewModel { AuthViewModel(get(), get(), get()) }
@@ -52,4 +61,5 @@ val appModule = module {
     viewModel { AgregarVehiculoViewModel(get()) }
     viewModel { (estanciaId: String, parqueadero: String, servicio: String) ->
         CalificacionViewModel(get(), estanciaId, parqueadero, servicio) }
+    viewModel { MapaViewModel(get(), get(), get()) }
 }

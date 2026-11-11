@@ -19,4 +19,6 @@ object SupabaseConfig {
 
     //3. Calificacion
     val URL_REGISTRAR_CALIFICACION: String = "$REST_URL/rpc/registrar_calificacion"
+    // Parqueaderos
+    val URL_PARQUEADEROS_MAPA: String = "$REST_URL/rpc/parqueaderos_mapa"
 }

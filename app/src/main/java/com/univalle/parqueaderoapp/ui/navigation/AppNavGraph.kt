@@ -1,5 +1,8 @@
 package com.univalle.parqueaderoapp.ui.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -21,6 +24,8 @@ import com.univalle.parqueaderoapp.ui.auth.screen.AuthViewModel
 import com.univalle.parqueaderoapp.ui.auth.screen.LoginScreen
 import com.univalle.parqueaderoapp.ui.auth.screen.RegistroScreen
 import com.univalle.parqueaderoapp.ui.auth.screen.VerificacionScreen
+import com.univalle.parqueaderoapp.ui.mapa.MapaScreen
+import com.univalle.parqueaderoapp.ui.mapa.MapaViewModel
 import com.univalle.parqueaderoapp.ui.perfil.screen.EditarPerfilScreen
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilAccion
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilScreen
@@ -37,6 +42,10 @@ import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionScreen
 import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionViewModel
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import androidx.compose.runtime.remember
+import com.univalle.parqueaderoapp.core.util.abrirNavegacion
+import com.univalle.parqueaderoapp.domain.model.Coordenada
+import com.univalle.parqueaderoapp.ui.mapa.DetalleParqueaderoScreen
 
 object AppScreens {
     const val LOGIN_SCREEN = "login_screen"
@@ -58,7 +67,9 @@ object AppScreens {
     fun rutaCalificacion(estanciaId: String, parqueadero: String, servicio: String = ""): String =
         "$CALIFICACION_SCREEN/${Uri.encode(estanciaId)}" +
                 "?$ARG_PARQUEADERO=${Uri.encode(parqueadero)}&$ARG_SERVICIO=${Uri.encode(servicio)}"
+    const val DETALLE_PARQUEADERO_SCREEN = "detalle_parqueadero_screen"
 }
+
 
 @Composable
 fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
@@ -148,7 +159,52 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
             }
 
             // 4. Pestañas principales y navegación inferior
-            composable(AppScreens.MAPA_SCREEN) { PantallaProvisional("Mapa") }
+            composable(
+                route = AppScreens.MAPA_SCREEN,
+                enterTransition = { fadeIn(animationSpec = tween(300)) },
+                exitTransition = { fadeOut(animationSpec = tween(300)) },
+                popEnterTransition = { fadeIn(animationSpec = tween(300)) },
+                popExitTransition = { fadeOut(animationSpec = tween(300)) }
+            ) {
+                val mapaViewModel: MapaViewModel = koinViewModel()
+                MapaScreen(
+                    viewModel = mapaViewModel,
+                    onVerDetalle = {
+                        navController.navigate(AppScreens.DETALLE_PARQUEADERO_SCREEN) { launchSingleTop = true}
+                    }
+                )
+            }
+
+            composable(
+                route = AppScreens.DETALLE_PARQUEADERO_SCREEN,
+                enterTransition = { slideInHorizontally(initialOffsetX = { it }) },
+                exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) },
+                popEnterTransition = { slideInHorizontally(initialOffsetX = { -it }) },
+                popExitTransition = { slideOutHorizontally(targetOffsetX = { it }) }
+            ) { entradaActual ->
+                val entradaMapa = remember(entradaActual) {
+                    navController.getBackStackEntry(AppScreens.MAPA_SCREEN)
+                }
+                val mapaViewModel: MapaViewModel = koinViewModel(viewModelStoreOwner = entradaMapa)
+                val estado by mapaViewModel.uiState.collectAsState()
+                val seleccionado = estado.seleccionado
+
+                LaunchedEffect(seleccionado == null) {
+                    if (seleccionado == null) navController.popBackStack()
+                }
+
+                seleccionado?.let { cercano ->
+                    val p = cercano.parqueadero
+                    DetalleParqueaderoScreen(
+                        cercano = cercano,
+                        onVolver = { navController.popBackStack() },
+                        onNavegar = {
+                            abrirNavegacion(contexto, Coordenada(latitud = p.latitud, longitud = p.longitud), p.nombre)
+                        }
+                    )
+                }
+            }
+
             composable(AppScreens.RESERVAS_SCREEN) { PantallaProvisional("Reservas") }
 
             // Ruta de Calificación (aparece al terminar el pago de una estancia finalizada)
