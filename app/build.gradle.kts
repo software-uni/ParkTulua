@@ -69,12 +69,18 @@ android {
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.compose.animation)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.foundation.layout)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.material3)
+    implementation(libs.androidx.ui)
+    implementation(libs.play.services.maps)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
@@ -83,13 +89,17 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation("androidx.compose.material:material-icons-extended")
-
     // Firebase: la BoM mantiene todas las versiones compatibles entre sí
     implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.airbnb.android:lottie-compose:6.5.2")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.0")
     implementation("androidx.navigation:navigation-compose:2.7.7")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+    implementation("io.github.jan-tennert.supabase:postgrest-kt:2.6.1")
+    implementation("io.ktor:ktor-client-android:2.3.12")
+    implementation("io.coil-kt:coil-compose:2.4.0")
+    implementation(libs.okhttp)
 
     // --- Dependencias fusionadas (HEAD + main) ---
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
@@ -110,4 +120,10 @@ dependencies {
 
     // Koin para Inyección de Dependencias en Jetpack Compose
     implementation("io.insert-koin:koin-androidx-compose:3.5.6")
+
+    // Libreria principal MapLibre Compose
+    implementation(libs.maplibre.compose)
+    // Renderizador vulkan obligatorio pejecutar Android
+    runtimeOnly(libs.maplibre.compose.runtime.vulkan)
+    implementation(libs.play.services.location)
 }

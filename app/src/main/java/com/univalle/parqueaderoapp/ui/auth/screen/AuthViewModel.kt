@@ -12,6 +12,8 @@ import androidx.lifecycle.viewModelScope
 import com.univalle.parqueaderoapp.data.auth.AuthRepository
 import com.univalle.parqueaderoapp.data.usuario.FotoPerfilLocal
 import com.univalle.parqueaderoapp.data.usuario.UsuarioRepository
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 class AuthViewModel(
@@ -60,6 +62,9 @@ class AuthViewModel(
     fun marcarIntroVista() {
         introVista = true
     }
+    // Evento de una sola vez: la pantalla la recive y la navega al mapa
+    private val _irAlMapa = Channel<Unit>(Channel.BUFFERED)
+    val irAlMapa = _irAlMapa.receiveAsFlow()
 
     fun onFotoChange(nuevaUri: Uri?) {
         fotoUri = nuevaUri

@@ -9,4 +9,26 @@
     <string name="login_invitado">Ingresar como invitado  →</string>
     <string name="marca_nombre">Park Tuluá</string>
     <string name="marca_lema">Tu cupo, sin vueltas</string>
+    <string name="mapa_titulo">Mapa</string>
+    <string name="mapa_navegar">Navegar</string>
+    <string name="mapa_error_parqueaderos">No pudimos cargar los parqueaderos.</string>
+    <string name="mapa_reintentar">Reintentar</string>
+    <string name="mapa_sin_parqueaderos_cerca">No hay parqueaderos con cupo cerca de ti.</string>
+    <string name="mapa_sin_ubicacion">Activa tu ubicación para ver los parqueaderos cercanos.</string>
+    <string name="mapa_buscar">Buscar parqueadero o dirección</string>
+    <string name="mapa_reservar_cupo">Reservar cupo</string>
+    <string name="mapa_mi_ubicacion">Mi ubicación</string>
+    <string name="mapa_por_hora">por hora</string>
+    <string name="mapa_por_hora_barra">/ hora</string>
+    <string name="mapa_a_distancia">A %1$s de ti</string>
+    <string name="mapa_direccion_distancia">%1$s · a %2$s de ti</string>
+    <string name="mapa_tarifa_para">Tarifa para %1$s</string>
+    <string name="mapa_volver">Volver</string>
+    <string name="mapa_ver_todos">Ver todos</string>
+    <string name="mapa_servicios_parqueadero">Servicios del parqueadero</string>
+    <string name="mapa_cupos_libres_ahora">Cupos libres ahora</string>
+    <string name="mapa_libres">libres</string>
+    <string name="mapa_tarifa_por_hora">%1$s / hora</string>
+    <string name="mapa_duracion_min">%d min</string>
+    <string name="title_activity_tarjeta">Tarjeta</string>
 </resources>
