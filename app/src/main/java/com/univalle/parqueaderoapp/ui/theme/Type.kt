@@ -36,6 +36,7 @@ val TituloPantalla = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold,
 val TituloLogin = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 32.sp, letterSpacing = (-0.4).sp)
 val SubtituloLogin = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 22.sp)
 val EnlaceLogin = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp)
+val TituloContexto = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 30.sp)
 
 // Estilos del mapa y la hoja de parqueadero (Figma "Conductor v2"). Pendiente oficializarlos en Figma.
 val TextoPin = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp)

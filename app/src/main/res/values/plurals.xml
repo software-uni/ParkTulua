@@ -20,4 +20,8 @@
         <item quantity="one">%d disponible</item>
         <item quantity="other">%d disponibles</item>
     </plurals>
+    <plurals name="mapa_parqueaderos_con_cupo">
+        <item quantity="one">%d parqueadero con cupo</item>
+        <item quantity="other">%d parqueaderos con cupo</item>
+    </plurals>
 </resources>
