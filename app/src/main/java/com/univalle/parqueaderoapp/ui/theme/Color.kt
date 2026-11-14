@@ -77,6 +77,7 @@ object Radios {
     const val R16 = 16
     const val R18 = 18
     const val R20 = 20
+    const val R24 = 24
     const val R28 = 28
     const val Pill = 999
 }

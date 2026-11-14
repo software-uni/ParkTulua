@@ -80,4 +80,5 @@
     <string name="mapa_orden_az">A–Z</string>
     <string name="mapa_sin_resultados_filtro">No hay parqueaderos con cupo de ese tipo cerca de ti.</string>
     <string name="title_activity_tarjeta">Tarjeta</string>
+    <string name="hoja_alternar">Mostrar u ocultar la hoja</string>
 </resources>

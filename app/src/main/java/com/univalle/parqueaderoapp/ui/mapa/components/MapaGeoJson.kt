@@ -2,57 +2,51 @@ package com.univalle.parqueaderoapp.ui.mapa.components
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
-import com.google.gson.JsonParser
 import com.univalle.parqueaderoapp.domain.model.Coordenada
-import com.univalle.parqueaderoapp.domain.model.ParqueaderoCercano
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 object MapaGeoJson {
-    const val PROPIEDAD_ID = "id"
-    const val PROPIEDAD_SELECCIONADO = "seleccionado"
-
-    fun parqueaderos(cercanos: List<ParqueaderoCercano>, seleccionadoId: String?): String =
-        coleccion(
-            cercanos.map { c ->
-                val propiedades = JsonObject().apply {
-                    addProperty(PROPIEDAD_ID, c.parqueadero.id)
-                    addProperty(PROPIEDAD_SELECCIONADO, if (c.parqueadero.id == seleccionadoId) 1 else 0)
-                }
-                punto(c.parqueadero.latitud, c.parqueadero.longitud, propiedades)
-            }
-        )
+    private const val PASOS_CIRCULO = 64
+    private const val METROS_POR_GRADO = 111_320.0
 
     fun usuario(ubicacion: Coordenada?): String =
-        JsonObject().apply {
-            addProperty("type", "FeatureCollection")
-            add("features", JsonArray().apply {
-                ubicacion?.let {
-                    add(JsonObject().apply {
-                        addProperty("type", "Feature")
-                        add("properties", JsonObject())
-                        add("geometry", JsonObject().apply {
-                            addProperty("type", "Point")
-                            add("coordinates", JsonArray().apply { add(it.longitud); add(it.latitud) })
-                        })
-                    })
-                }
-            })
-        }.toString()
+        coleccion(listOfNotNull(ubicacion?.let { punto(it.latitud, it.longitud) }))
 
-    fun idDeFeature(featureJson: String): String? = runCatching {
-        JsonParser.parseString(featureJson).asJsonObject
-            .getAsJsonObject("properties").get(PROPIEDAD_ID).asString
-    }.getOrNull()
-
-    private fun punto(latitud: Double, longitud: Double, propiedades: JsonObject = JsonObject()) =
-        JsonObject().apply {
+    /** Anillo de [metros] alrededor de [centro], como polígono GeoJSON. */
+    fun radio(centro: Coordenada?, metros: Int?): String {
+        if (centro == null || metros == null) return coleccion(emptyList())
+        val dLat = metros / METROS_POR_GRADO
+        val dLng = metros / (METROS_POR_GRADO * cos(Math.toRadians(centro.latitud)))
+        val anillo = JsonArray().apply {
+            for (i in 0..PASOS_CIRCULO) {
+                val angulo = 2 * PI * i / PASOS_CIRCULO
+                add(JsonArray().apply {
+                    add(centro.longitud + dLng * cos(angulo))
+                    add(centro.latitud + dLat * sin(angulo))
+                })
+            }
+        }
+        val feature = JsonObject().apply {
             addProperty("type", "Feature")
-            add("properties", propiedades)
+            add("properties", JsonObject())
             add("geometry", JsonObject().apply {
-                addProperty("type", "Point")
-                // GeoJSON usa el orden longitud, latitud
-                add("coordinates", JsonArray().apply { add(longitud); add(latitud) })
+                addProperty("type", "Polygon")
+                add("coordinates", JsonArray().apply { add(anillo) })
             })
         }
+        return coleccion(listOf(feature))
+    }
+
+    private fun punto(latitud: Double, longitud: Double) = JsonObject().apply {
+        addProperty("type", "Feature")
+        add("properties", JsonObject())
+        add("geometry", JsonObject().apply {
+            addProperty("type", "Point")
+            add("coordinates", JsonArray().apply { add(longitud); add(latitud) })
+        })
+    }
 
     private fun coleccion(features: List<JsonObject>): String =
         JsonObject().apply {

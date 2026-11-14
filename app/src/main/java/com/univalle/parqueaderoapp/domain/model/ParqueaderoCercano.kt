@@ -11,7 +11,7 @@ data class FiltroMapa(
 
 data class ParqueaderoCercano(
     val parqueadero: ParqueaderoMapa,
-    val distanciaMetros: Int,
+    val distanciaMetros: Int?,
     val tiposVisibles: List<TipoDisponibilidad>
 ) {
     val cuposLibres: Int get() = tiposVisibles.sumOf { it.libres }

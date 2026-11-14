@@ -9,13 +9,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import co.parktulua.core.designsystem.Acento
+import co.parktulua.core.designsystem.AcentoHalo
 import co.parktulua.core.designsystem.Espaciado
 import co.parktulua.core.designsystem.Neutro0
+import co.parktulua.core.designsystem.Primario
 import com.univalle.parqueaderoapp.core.maps.MapaConfig
+import com.univalle.parqueaderoapp.core.maps.ZoomUtils
 import com.univalle.parqueaderoapp.core.util.FormatoUtils
 import com.univalle.parqueaderoapp.domain.model.Coordenada
 import com.univalle.parqueaderoapp.domain.model.ParqueaderoCercano
@@ -24,6 +27,7 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.layers.CircleLayer
+import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.overlay.ExpandingAttributionButton
@@ -35,6 +39,7 @@ import kotlin.time.Duration.Companion.seconds
 
 private const val ID_CAPA_HALO = "ubicacion-halo"
 private const val ID_CAPA_USUARIO = "ubicacion-usuario"
+private const val ID_CAPA_RADIO = "radio-busqueda"
 
 @Composable
 fun MapaParqueaderos(
@@ -44,10 +49,14 @@ fun MapaParqueaderos(
     seleccionadoId: String?,
     onParqueaderoClick: (String) -> Unit,
     solicitudRecentrar: Int,
+    solicitudCentro: Int,
+    radioMetros: Int?,
     modifier: Modifier = Modifier
 ) {
     val jsonUsuario = remember(ubicacionUsuario) { MapaGeoJson.usuario(ubicacionUsuario) }
+    val jsonRadio = remember(ubicacionUsuario, radioMetros) { MapaGeoJson.radio(ubicacionUsuario, radioMetros) }
     val datosUsuario by rememberUpdatedState(jsonUsuario)
+    val datosRadio by rememberUpdatedState(jsonRadio)
 
     val mapState = rememberMapState(
         baseStyle = BaseStyle.Uri(MapaConfig.ESTILO_OPEN_FREE_MAP),
@@ -60,11 +69,19 @@ fun MapaParqueaderos(
         )
     ) {
         val fuenteUsuario = rememberGeoJsonSource(GeoJsonData.JsonString(datosUsuario))
+        val fuenteRadio = rememberGeoJsonSource(GeoJsonData.JsonString(datosRadio))
+
+        LineLayer(
+            id = ID_CAPA_RADIO,
+            source = fuenteRadio,
+            color = const(Primario),
+            width = const(1.5.dp)
+        )
         CircleLayer(
             id = ID_CAPA_HALO,
             source = fuenteUsuario,
             radius = const(22.dp),
-            color = const(Acento.copy(alpha = 0.18f))
+            color = const(AcentoHalo)
         )
         CircleLayer(
             id = ID_CAPA_USUARIO,
@@ -76,12 +93,32 @@ fun MapaParqueaderos(
         )
     }
 
-    LaunchedEffect(ubicacionUsuario, solicitudRecentrar) {
+    LaunchedEffect(ubicacionUsuario, solicitudRecentrar, radioMetros) {
         ubicacionUsuario?.let {
+            val zoom = if (radioMetros != null) {
+                ZoomUtils.zoomParaRadio(it.latitud, radioMetros)
+            } else {
+                MapaConfig.ZOOM_UBICACION_USUARIO.toDouble()
+            }
             mapState.animateCamera(
                 update = CameraUpdate(
                     center = Position(latitude = it.latitud, longitude = it.longitud),
-                    zoom = MapaConfig.ZOOM_UBICACION_USUARIO
+                    zoom = zoom
+                ),
+                animation = CameraAnimation.Fly { duration = 1.seconds },
+            )
+        }
+    }
+
+    LaunchedEffect(solicitudCentro) {
+        if (solicitudCentro > 0) {
+            mapState.animateCamera(
+                update = CameraUpdate(
+                    center = Position(
+                        latitude = MapaConfig.TULUA_LATITUD,
+                        longitude = MapaConfig.TULUA_LONGITUD
+                    ),
+                    zoom = MapaConfig.ZOOM_INICIAL.toDouble()
                 ),
                 animation = CameraAnimation.Fly { duration = 1.seconds },
             )
