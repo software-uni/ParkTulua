@@ -31,10 +31,10 @@ import co.parktulua.core.designsystem.Espaciado
 import co.parktulua.core.designsystem.FondoApp
 import co.parktulua.core.designsystem.Neutro600
 import co.parktulua.core.designsystem.Neutro900
+import co.parktulua.core.designsystem.LlenoFondo
+import co.parktulua.core.designsystem.LlenoTexto
 import co.parktulua.core.designsystem.PocaFondo
 import co.parktulua.core.designsystem.PocaTexto
-import co.parktulua.core.designsystem.PrimarioClaro
-import co.parktulua.core.designsystem.PrimarioOscuro
 import co.parktulua.core.designsystem.Radios
 import com.univalle.parqueaderoapp.R
 import com.univalle.parqueaderoapp.core.util.FormatoUtils
@@ -96,22 +96,16 @@ fun HojaDetalleParqueadero(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                EtiquetaMapa(
-                    recursos.getQuantityString(
-                        R.plurals.mapa_cupos_libres,
-                        cercano.cuposLibres,
-                        cercano.cuposLibres
-                    )
-                )
-                if (parqueadero.servicios.isNotEmpty()) {
+
+                if (cercano.cuposLibres > 0) {
                     EtiquetaMapa(
-                        texto = recursos.getQuantityString(
-                            R.plurals.mapa_servicios,
-                            parqueadero.servicios.size,
-                            parqueadero.servicios.size
-                        ),
-                        fondo = PrimarioClaro,
-                        colorTexto = PrimarioOscuro
+                    recursos.getQuantityString(R.plurals.mapa_cupos, cercano.cuposLibres, cercano.cuposLibres)
+                    )
+                } else {
+                    EtiquetaMapa(
+                        texto = stringResource(R.string.mapa_sin_cupos),
+                        fondo = LlenoFondo,
+                        colorTexto = LlenoTexto
                     )
                 }
             }

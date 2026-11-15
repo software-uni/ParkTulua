@@ -148,6 +148,7 @@ fun MapaParqueaderos(
                 PinParqueadero(
                     precio = cercano.tarifaDesde?.let(FormatoUtils::tarifa),
                     activo = p.id == destacadoId,
+                    sinCupo = cercano.cuposLibres == 0,
                     onClick = { onParqueaderoClick(p.id) },
                     modifier = Modifier.placedAt(
                         Position(latitude = p.latitud, longitude = p.longitud),

@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import co.parktulua.core.designsystem.BordeSuave
 import co.parktulua.core.designsystem.Espaciado
 import co.parktulua.core.designsystem.FondoApp
+import co.parktulua.core.designsystem.LlenoFondo
+import co.parktulua.core.designsystem.LlenoTexto
 import co.parktulua.core.designsystem.Neutro600
 import co.parktulua.core.designsystem.Neutro900
 import co.parktulua.core.designsystem.Primario
@@ -116,9 +118,18 @@ private fun TarjetaResultado(cercano: ParqueaderoCercano, destacado: Boolean, on
                 detalle, style = TextoDetalle, color = Neutro600,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )
-            EtiquetaMapa(
-                recursos.getQuantityString(R.plurals.mapa_cupos, cercano.cuposLibres, cercano.cuposLibres)
-            )
+
+            if (cercano.cuposLibres > 0) {
+                EtiquetaMapa(
+                    recursos.getQuantityString(R.plurals.mapa_cupos, cercano.cuposLibres, cercano.cuposLibres)
+                )
+            } else {
+                EtiquetaMapa(
+                    texto = stringResource(R.string.mapa_sin_cupos),
+                    fondo = LlenoFondo,
+                    colorTexto = LlenoTexto
+                )
+            }
         }
         cercano.tarifaDesde?.let { tarifa ->
             Column(horizontalAlignment = Alignment.End) {

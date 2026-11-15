@@ -1,6 +1,7 @@
 package com.univalle.parqueaderoapp.ui.mapa
 
 import com.univalle.parqueaderoapp.domain.model.Coordenada
+import com.univalle.parqueaderoapp.domain.model.FiltroMapa
 import com.univalle.parqueaderoapp.domain.model.ParqueaderoCercano
 import com.univalle.parqueaderoapp.domain.model.PermisoUbicacion
 
@@ -14,7 +15,8 @@ data class MapaUiState(
     val parqueaderos: List<ParqueaderoCercano> = emptyList(),
     val seleccionado: ParqueaderoCercano? = null,
     val errorParqueaderos: Boolean = false,
-    val tipoSeleccionado: String? = null,
+    val filtro: FiltroMapa = FiltroMapa(),
+    val rangoTarifas: ClosedFloatingPointRange<Double>? = null,
     val tiposFiltro: Map<String, String> = emptyMap(),
     val contextoMostrado: Boolean = false,
     val ubicacionOmitida: Boolean = false,
@@ -25,15 +27,16 @@ data class MapaUiState(
     val mostrarContexto: Boolean
         get() = permisoEvaluado && permiso == PermisoUbicacion.PENDIENTE && !contextoMostrado
 
-    /** Sin coordenadas: se muestra la lista A–Z de todos los parqueaderos. */
+    /** Sin coordenadas: se muestra la lista de todos los parqueaderos. */
     val modoLista: Boolean
         get() = permisoEvaluado && !mostrarContexto && ubicacion == null && !cargandoUbicacion
 
     val sinParqueaderosCerca: Boolean
         get() = ubicacion != null && !cargandoParqueaderos && !errorParqueaderos &&
-            !verTodos && tipoSeleccionado == null && parqueaderos.isEmpty()
+            !verTodos && !filtro.hayCriterios && parqueaderos.isEmpty()
 
-    val sinResultadosPorFiltro: Boolean
-        get() = ubicacion != null && !cargandoParqueaderos && !errorParqueaderos &&
-            tipoSeleccionado != null && parqueaderos.isEmpty()
+    /** Hay búsqueda o filtros activos y ningún parqueadero los cumple. */
+    val sinResultados: Boolean
+        get() = permisoEvaluado && !cargandoParqueaderos && !errorParqueaderos &&
+            filtro.hayCriterios && parqueaderos.isEmpty()
 }

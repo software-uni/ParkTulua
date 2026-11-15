@@ -78,7 +78,33 @@
     <string name="sin_parqueaderos_ver_centro">Ver el centro de Tuluá</string>
     <string name="mapa_lista_titulo_centro">Parqueaderos del centro de Tuluá</string>
     <string name="mapa_orden_az">A–Z</string>
-    <string name="mapa_sin_resultados_filtro">No hay parqueaderos con cupo de ese tipo cerca de ti.</string>
     <string name="title_activity_tarjeta">Tarjeta</string>
     <string name="hoja_alternar">Mostrar u ocultar la hoja</string>
+
+   <!-- Busqueda  Mapa-->
+    <string name="busqueda_limpiar">Borrar búsqueda</string>
+    <string name="busqueda_filtros">Filtros</string>
+    <string name="busqueda_sin_resultados">Sin resultados para “%1$s”</string>
+    <string name="busqueda_sin_resultados_titulo">Sin resultados</string>
+    <string name="busqueda_sin_resultados_detalle">Revisa la ortografía o prueba con otra parte del nombre o de la dirección.</string>
+    <string name="busqueda_sin_resultados_filtros">Ningún parqueadero cumple los filtros elegidos.</string>
+    <string name="busqueda_quitar_filtros">Quitar filtros</string>
+    <string name="hoja_sin_resultados_titulo">No encontramos parqueaderos</string>
+    <string name="hoja_sin_resultados_descripcion">Prueba con otra búsqueda o quita algunos filtros.</string>
+    <string name="mapa_sin_cupos">Sin cupos</string>
+    <string name="filtros_titulo">Filtros</string>
+    <string name="filtros_restablecer">Restablecer</string>
+    <string name="filtros_ordenar_por">Ordenar por</string>
+    <string name="orden_cercania">Más cercano</string>
+    <string name="orden_cercania_sin_ubicacion">Activa tu ubicación para usar este orden</string>
+    <string name="orden_menor_precio">Menor precio</string>
+    <string name="orden_mejor_calificacion">Mejor calificación</string>
+    <string name="filtros_precio_maximo">Precio máximo por hora</string>
+    <string name="filtros_precio_hasta">Hasta %1$s</string>
+    <string name="filtros_precio_cualquiera">Cualquier precio</string>
+    <string name="filtros_disponibilidad">Disponibilidad y servicios</string>
+    <string name="filtros_solo_con_cupo">Solo con cupo disponible</string>
+    <string name="filtros_solo_con_cupo_detalle">Al buscar por nombre también se muestran los llenos.</string>
+    <string name="filtros_con_servicios">Con servicios adicionales</string>
+    <string name="filtros_con_servicios_detalle">El parqueadero ofrece servicios además de parquear.</string>
 </resources>

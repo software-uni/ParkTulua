@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,15 +45,16 @@ private const val VELOCIDAD_MINIMA = 800f   // px/s para interpretar el gesto co
 
 @Stable
 private class EstadoHoja(private val scope: CoroutineScope) {
-    /** 1 = expandida, 0 = oculta (solo se ve el asa). */
+    /** 1 = expandida, 0 = colapsada (solo asa) o cerrada si existe onCerrar. */
     var fraccion by mutableFloatStateOf(1f)
         private set
 
     var altoCompleto: Int = 0
-    var altoAsa: Float = 0f
+    var altoBase: Float = 0f
+    var onCerrar: (() -> Unit)? = null
     private var trabajo: Job? = null
 
-    private val rango: Float get() = (altoCompleto - altoAsa).coerceAtLeast(1f)
+    private val rango: Float get() = (altoCompleto - altoBase).coerceAtLeast(1f)
 
     fun arrastrar(delta: Float) {
         trabajo?.cancel()
@@ -66,15 +68,24 @@ private class EstadoHoja(private val scope: CoroutineScope) {
             fraccion < 0.5f -> 0f
             else -> 1f
         }
-        animarA(destino)
+        animarA(destino) {
+            if (destino == 0f) onCerrar?.invoke()
+        }
     }
 
-    fun alternar() = animarA(if (fraccion > 0.5f) 0f else 1f)
+    fun alternar() {
+        if (onCerrar != null) {
+            animarA(0f) { onCerrar?.invoke() }
+        } else {
+            animarA(if (fraccion > 0.5f) 0f else 1f)
+        }
+    }
 
-    private fun animarA(destino: Float) {
+    private fun animarA(destino: Float, alTerminar: (() -> Unit)? = null) {
         trabajo?.cancel()
         trabajo = scope.launch {
             animate(initialValue = fraccion, targetValue = destino) { valor, _ -> fraccion = valor }
+            alTerminar?.invoke()
         }
     }
 }
@@ -83,11 +94,15 @@ private class EstadoHoja(private val scope: CoroutineScope) {
 fun HojaDeslizable(
     modifier: Modifier = Modifier,
     forma: Shape = RoundedCornerShape(topStart = Radios.R28.dp, topEnd = Radios.R28.dp),
+    onCerrar: (() -> Unit)? = null,
     contenido: @Composable ColumnScope.() -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val estado = remember { EstadoHoja(scope) }
-    estado.altoAsa = with(LocalDensity.current) { ALTO_ASA.toPx() }
+    val onCerrarActualizado by rememberUpdatedState(onCerrar)
+    val altoAsaPx = with(LocalDensity.current) { ALTO_ASA.toPx() }
+
+    estado.onCerrar = onCerrarActualizado
 
     Box(
         modifier = modifier
@@ -98,8 +113,13 @@ fun HojaDeslizable(
             .layout { medible, restricciones ->
                 val colocable = medible.measure(restricciones.copy(minHeight = 0))
                 estado.altoCompleto = colocable.height
-                val asa = estado.altoAsa.coerceAtMost(colocable.height.toFloat())
-                val alto = (asa + (colocable.height - asa) * estado.fraccion).roundToInt()
+                val base = if (onCerrarActualizado != null) {
+                    0f
+                } else {
+                    altoAsaPx.coerceAtMost(colocable.height.toFloat())
+                }
+                estado.altoBase = base
+                val alto = (base + (colocable.height - base) * estado.fraccion).roundToInt()
                 layout(colocable.width, alto) { colocable.placeRelative(0, 0) }
             }
     ) {

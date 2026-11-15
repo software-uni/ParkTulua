@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.univalle.parqueaderoapp.data.parqueaderos.ParqueaderoRepository
 import com.univalle.parqueaderoapp.domain.model.FiltroMapa
+import com.univalle.parqueaderoapp.domain.model.OrdenParqueaderos
 import com.univalle.parqueaderoapp.domain.model.ParqueaderoMapa
 import com.univalle.parqueaderoapp.domain.model.PermisoUbicacion
+//import com.univalle.parqueaderoapp.domain.repository.ParqueaderoRepository
 import com.univalle.parqueaderoapp.domain.repository.PreferenciasUbicacionRepository
 import com.univalle.parqueaderoapp.domain.repository.UbicacionRepository
 import com.univalle.parqueaderoapp.domain.usecase.CalcularParqueaderosCercanosUseCase
@@ -16,6 +18,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.math.ceil
+import kotlin.math.floor
+
+private const val LONGITUD_MAXIMA_CONSULTA = 60
 
 class MapaViewModel(
     private val ubicacionRepository: UbicacionRepository,
@@ -37,7 +43,6 @@ class MapaViewModel(
 
     // ---------- Permiso y ubicación ----------
 
-    /** La pantalla lo llama al iniciar y en cada reanudación, con lo que dice el sistema. */
     fun onPermisoEvaluado(concedido: Boolean, puedeVolverAPedir: Boolean) {
         clasificarPermiso(concedido, puedeVolverAPedir)
     }
@@ -69,7 +74,6 @@ class MapaViewModel(
         _uiState.update { it.copy(contextoMostrado = true, solicitarPermiso = true) }
     }
 
-    /** La pantalla confirma que va a lanzar el diálogo del sistema. */
     fun onSolicitudConsumida() {
         preferencias.marcarPermisoSolicitado()
         _uiState.update { it.copy(solicitarPermiso = false) }
@@ -86,7 +90,6 @@ class MapaViewModel(
         _uiState.update { it.copy(dialogo = null, ubicacionOmitida = true) }
     }
 
-    /** Acción del banner "Activar" y del botón de mi ubicación sin coordenadas. */
     fun onActivarClick() {
         when (_uiState.value.permiso) {
             PermisoUbicacion.BLOQUEADO ->
@@ -136,7 +139,13 @@ class MapaViewModel(
                         .associate { it.tipoCodigo to it.tipoNombre }
                         .entries.sortedBy { it.value }
                         .associate { it.key to it.value }
-                    _uiState.update { it.copy(cargandoParqueaderos = false, tiposFiltro = tipos) }
+                    _uiState.update {
+                        it.copy(
+                            cargandoParqueaderos = false,
+                            tiposFiltro = tipos,
+                            rangoTarifas = calcularRangoTarifas(lista)
+                        )
+                    }
                     recalcularCercanos()
                 }
                 .onFailure {
@@ -147,12 +156,37 @@ class MapaViewModel(
         }
     }
 
-    fun alternarTipo(codigo: String) {
-        _uiState.update {
-            it.copy(tipoSeleccionado = if (it.tipoSeleccionado == codigo) null else codigo)
-        }
-        recalcularCercanos()
+    // ---------- Búsqueda y filtros ----------
+
+    fun onConsultaChange(texto: String) =
+        actualizarFiltro { it.copy(consulta = texto.take(LONGITUD_MAXIMA_CONSULTA)) }
+
+    fun limpiarBusqueda() = actualizarFiltro { it.copy(consulta = "") }
+
+    fun alternarTipo(codigo: String) = actualizarFiltro {
+        it.copy(tipoCodigo = if (it.tipoCodigo == codigo) null else codigo)
     }
+
+    fun onOrdenChange(orden: OrdenParqueaderos) = actualizarFiltro { it.copy(orden = orden) }
+
+    fun onPrecioMaximoChange(precio: Double?) = actualizarFiltro { it.copy(precioMaximo = precio) }
+
+    fun onSoloDisponiblesChange(valor: Boolean) = actualizarFiltro { it.copy(soloDisponibles = valor) }
+
+    fun onSoloConServiciosChange(valor: Boolean) = actualizarFiltro { it.copy(soloConServicios = valor) }
+
+    /** Restablece solo los filtros del panel (orden, precio, cupo y servicios). */
+    fun restablecerFiltrosAvanzados() = actualizarFiltro {
+        it.copy(
+            soloDisponibles = true,
+            precioMaximo = null,
+            soloConServicios = false,
+            orden = OrdenParqueaderos.CERCANIA
+        )
+    }
+
+    /** Quita el tipo de vehículo y los filtros del panel; conserva el texto buscado. */
+    fun limpiarFiltros() = actualizarFiltro { FiltroMapa(consulta = it.consulta) }
 
     fun onVerTodosClick() {
         _uiState.update { it.copy(verTodos = true) }
@@ -171,14 +205,26 @@ class MapaViewModel(
         _uiState.update { it.copy(seleccionado = null) }
     }
 
+    private fun actualizarFiltro(transformar: (FiltroMapa) -> FiltroMapa) {
+        _uiState.update { it.copy(filtro = transformar(it.filtro)) }
+        recalcularCercanos()
+    }
+
     private fun recalcularCercanos() {
         val estado = _uiState.value
-        val base = FiltroMapa(tipoCodigo = estado.tipoSeleccionado)
-        val filtro = if (estado.verTodos) base.copy(radioMetros = Int.MAX_VALUE) else base
+        val filtro = if (estado.verTodos) estado.filtro.copy(radioMetros = Int.MAX_VALUE) else estado.filtro
         val cercanos = calcularCercanos(todosLosParqueaderos, estado.ubicacion, filtro)
         val seleccionActual = estado.seleccionado?.let { sel ->
             cercanos.firstOrNull { it.parqueadero.id == sel.parqueadero.id }
         }
         _uiState.update { it.copy(parqueaderos = cercanos, seleccionado = seleccionActual) }
+    }
+
+    private fun calcularRangoTarifas(lista: List<ParqueaderoMapa>): ClosedFloatingPointRange<Double>? {
+        val tarifas = lista.flatMap { it.tipos }.mapNotNull { it.tarifaHora }
+        val minimo = tarifas.minOrNull() ?: return null
+        val maximo = tarifas.maxOrNull() ?: return null
+        val paso = FiltroMapa.PASO_TARIFA
+        return (floor(minimo / paso) * paso)..(ceil(maximo / paso) * paso)
     }
 }

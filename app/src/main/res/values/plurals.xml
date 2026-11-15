@@ -24,4 +24,16 @@
         <item quantity="one">%d parqueadero con cupo</item>
         <item quantity="other">%d parqueaderos con cupo</item>
     </plurals>
+    <plurals name="busqueda_filtros_activos">
+        <item quantity="one">Filtros, %d activo</item>
+        <item quantity="other">Filtros, %d activos</item>
+    </plurals>
+    <plurals name="busqueda_resultados_para">
+        <item quantity="one">%1$d resultado para “%2$s”</item>
+        <item quantity="other">%1$d resultados para “%2$s”</item>
+    </plurals>
+        <plurals name="filtros_ver_resultados">
+        <item quantity="one">Ver %d parqueadero</item>
+        <item quantity="other">Ver %d parqueaderos</item>
+    </plurals>
 </resources>
