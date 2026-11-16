@@ -19,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -30,15 +29,13 @@ import co.parktulua.core.designsystem.Acento
 import co.parktulua.core.designsystem.BordeSuave
 import co.parktulua.core.designsystem.Espaciado
 import co.parktulua.core.designsystem.FondoApp
-import co.parktulua.core.designsystem.Neutro0
 import co.parktulua.core.designsystem.Neutro600
 import co.parktulua.core.designsystem.Neutro900
+import co.parktulua.core.designsystem.LlenoFondo
+import co.parktulua.core.designsystem.LlenoTexto
 import co.parktulua.core.designsystem.PocaFondo
 import co.parktulua.core.designsystem.PocaTexto
-import co.parktulua.core.designsystem.PrimarioClaro
-import co.parktulua.core.designsystem.PrimarioOscuro
 import co.parktulua.core.designsystem.Radios
-import co.parktulua.core.designsystem.SombraSuave
 import com.univalle.parqueaderoapp.R
 import com.univalle.parqueaderoapp.core.util.FormatoUtils
 import com.univalle.parqueaderoapp.domain.model.ParqueaderoCercano
@@ -63,100 +60,98 @@ fun HojaDetalleParqueadero(
     onReservar: (() -> Unit)? = null
 ) {
     val parqueadero = cercano.parqueadero
-    val forma = RoundedCornerShape(topStart = Radios.R28.dp, topEnd = Radios.R28.dp)
     val recursos = LocalContext.current.resources
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .shadow(16.dp, forma, ambientColor = SombraSuave, spotColor = SombraSuave)
-            .background(Neutro0, forma)
-            .padding(
+    HojaDeslizable(modifier = modifier) {
+        Column(
+            modifier = Modifier.padding(
                 start = Espaciado.E20.dp,
                 end = Espaciado.E20.dp,
-                top = 10.dp,
                 bottom = Espaciado.E24.dp
             ),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        AsaHoja()
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Espaciado.E12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    parqueadero.nombre,
-                    style = TituloHoja, color = Neutro900,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    stringResource(
-                        R.string.mapa_direccion_distancia,
-                        parqueadero.direccion,
-                        FormatoUtils.distancia(cercano.distanciaMetros)
-                    ),
-                    style = TextoDetalle, color = Neutro600,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-            }
-            parqueadero.calificacionPromedio?.let { CalificacionChip(it) }
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            EtiquetaMapa(
-                recursos.getQuantityString(R.plurals.mapa_cupos_libres, cercano.cuposLibres, cercano.cuposLibres)
-            )
-            if (parqueadero.servicios.isNotEmpty()) {
-                EtiquetaMapa(
-                    texto = recursos.getQuantityString(
-                        R.plurals.mapa_servicios, parqueadero.servicios.size, parqueadero.servicios.size
-                    ),
-                    fondo = PrimarioClaro,
-                    colorTexto = PrimarioOscuro
-                )
-            }
-        }
-
-        cercano.tiposVisibles.forEach { tipo ->
-            tipo.tarifaHora?.let { TarifaFila(tipo.tipoNombre, it) }
-        }
-
-        if (parqueadero.servicios.isNotEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.mapa_servicios_parqueadero),
-                    style = TextoSubtitulo, color = Neutro900,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    stringResource(R.string.mapa_ver_todos),
-                    style = TextoEnlace, color = Acento,
-                    modifier = Modifier.clickable(onClick = onVerTodos)
-                )
-            }
+            // Row del encabezado, etiquetas, tarifas, servicios y botones: igual que antes
             Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(Espaciado.E8.dp)
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Espaciado.E12.dp)
             ) {
-                parqueadero.servicios.take(MAX_SERVICIOS_EN_HOJA).forEach { ServicioChip(it) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        parqueadero.nombre,
+                        style = TituloHoja, color = Neutro900,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        stringResource(
+                            R.string.mapa_direccion_distancia,
+                            parqueadero.direccion,
+                            cercano.distanciaMetros?.let { FormatoUtils.distancia(it) } ?: ""
+                        ),
+                        style = TextoDetalle, color = Neutro600,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                }
+                parqueadero.calificacionPromedio?.let { CalificacionChip(it) }
             }
-        }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BotonMapa(
-                texto = stringResource(R.string.mapa_navegar),
-                onClick = onNavegar,
-                primario = false,
-                icono = R.drawable.ic_navegar,
-                modifier = if (onReservar != null) Modifier.width(146.dp) else Modifier.weight(1f)
-            )
-            onReservar?.let {
-                BotonMapa(stringResource(R.string.mapa_reservar_cupo), it, Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+
+                if (cercano.cuposLibres > 0) {
+                    EtiquetaMapa(
+                    recursos.getQuantityString(R.plurals.mapa_cupos, cercano.cuposLibres, cercano.cuposLibres)
+                    )
+                } else {
+                    EtiquetaMapa(
+                        texto = stringResource(R.string.mapa_sin_cupos),
+                        fondo = LlenoFondo,
+                        colorTexto = LlenoTexto
+                    )
+                }
+            }
+
+            cercano.tiposVisibles.forEach { tipo ->
+                tipo.tarifaHora?.let { TarifaFila(tipo.tipoNombre, it) }
+            }
+
+            if (parqueadero.servicios.isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.mapa_servicios_parqueadero),
+                        style = TextoSubtitulo, color = Neutro900,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        stringResource(R.string.mapa_ver_todos),
+                        style = TextoEnlace, color = Acento,
+                        modifier = Modifier.clickable(onClick = onVerTodos)
+                    )
+                }
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(Espaciado.E8.dp)
+                ) {
+                    parqueadero.servicios.take(MAX_SERVICIOS_EN_HOJA).forEach { ServicioChip(it) }
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BotonMapa(
+                    texto = stringResource(R.string.mapa_navegar),
+                    onClick = onNavegar,
+                    primario = false,
+                    icono = R.drawable.ic_navegar,
+                    modifier = if (onReservar != null) Modifier.width(146.dp) else Modifier.weight(
+                        1f
+                    )
+                )
+                onReservar?.let {
+                    BotonMapa(stringResource(R.string.mapa_reservar_cupo), it, Modifier.weight(1f))
+                }
             }
         }
     }
+
 }
 
 @Composable

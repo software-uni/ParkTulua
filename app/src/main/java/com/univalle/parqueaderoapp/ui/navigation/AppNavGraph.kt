@@ -46,6 +46,9 @@ import androidx.compose.runtime.remember
 import com.univalle.parqueaderoapp.core.util.abrirNavegacion
 import com.univalle.parqueaderoapp.domain.model.Coordenada
 import com.univalle.parqueaderoapp.ui.mapa.DetalleParqueaderoScreen
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 object AppScreens {
     const val LOGIN_SCREEN = "login_screen"
@@ -80,6 +83,7 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val rutaActual = backStackEntry?.destination?.route
     val pestanaActiva = PestanaNavegacion.entries.firstOrNull { it.ruta == rutaActual }
+    var barraNavegacionVisible by remember { mutableStateOf(true) }
 
     // Efectos para la navegación automática de autenticación
     LaunchedEffect(authViewModel.requiereVerificacion) {
@@ -105,7 +109,7 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (pestanaActiva != null) {
+            if (pestanaActiva != null && barraNavegacionVisible) {
                 BarraNavegacion(
                     pestanaActiva = pestanaActiva,
                     onPestanaClick = { pestana ->
@@ -171,7 +175,8 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                     viewModel = mapaViewModel,
                     onVerDetalle = {
                         navController.navigate(AppScreens.DETALLE_PARQUEADERO_SCREEN) { launchSingleTop = true}
-                    }
+                    },
+                    onBarraNavegacionVisible = { barraNavegacionVisible = it }
                 )
             }
 

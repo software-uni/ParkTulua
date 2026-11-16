@@ -128,7 +128,7 @@ private fun EncabezadoDetalle(cercano: ParqueaderoCercano, onVolver: () -> Unit)
                 stringResource(
                     R.string.mapa_direccion_distancia,
                     parqueadero.direccion,
-                    FormatoUtils.distancia(cercano.distanciaMetros)
+                    cercano.distanciaMetros?.let { FormatoUtils.distancia(it) } ?: ""
                 ),
                 style = TextoDetalle, color = Neutro600,
                 maxLines = 1, overflow = TextOverflow.Ellipsis

@@ -48,6 +48,10 @@ val AdminOscuro3 = Color(0xFF2A2750)
 val GrisLila = Color(0xFFA3A1B8)
 val GrisLilaClaro = Color(0xFFF0EFF6)
 val Piel = Color(0xFFF2C7A5)
+val Scrim = Color(0x80000000)  // rgba(0,0,0,0.5): fondo detrás de las hojas modales
+
+// en object Radios
+const val R24 = 24
 
 val SombraSuave = Color(0x241F1A3B)  // rgba(31,26,59,0.14): tarjetas y pines
 val SombraBoton = Color(0x596E5CD1)  // rgba(110,92,209,0.35): botón principal
@@ -73,6 +77,7 @@ object Radios {
     const val R16 = 16
     const val R18 = 18
     const val R20 = 20
+    const val R24 = 24
     const val R28 = 28
     const val Pill = 999
 }

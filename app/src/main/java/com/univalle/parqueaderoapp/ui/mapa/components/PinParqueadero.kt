@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import co.parktulua.core.designsystem.Primario
-import android.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.ui.draw.clip
 import co.parktulua.core.designsystem.Disponible
+import co.parktulua.core.designsystem.Lleno
 import co.parktulua.core.designsystem.Neutro
 import co.parktulua.core.designsystem.Neutro0
 import co.parktulua.core.designsystem.Neutro900
@@ -31,6 +31,7 @@ import com.univalle.parqueaderoapp.ui.theme.TextoPinActivo
 fun PinParqueadero(
     precio: String?,
     activo: Boolean,
+    sinCupo: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -61,5 +62,11 @@ fun PinParqueadero(
             )
         }
         Box(Modifier.offset(y = (-3).dp).size(10.dp).background(fondo, CircleShape))
+    }
+
+    val colorPunto = when {
+        activo -> Neutro0
+        sinCupo -> Lleno
+        else -> Disponible
     }
 }

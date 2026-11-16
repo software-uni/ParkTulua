@@ -20,6 +20,8 @@ import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilViewModel
 import com.univalle.parqueaderoapp.ui.vehiculo.screen.AgregarVehiculoViewModel
 import com.univalle.parqueaderoapp.data.calificacion.CalificacionRepository
 import com.univalle.parqueaderoapp.data.calificacion.SupabaseCalificacionRepository
+import com.univalle.parqueaderoapp.data.repository.SharedPreferencesUbicacionRepository
+import com.univalle.parqueaderoapp.domain.repository.PreferenciasUbicacionRepository
 import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionViewModel
 import okhttp3.OkHttpClient
 import org.koin.android.ext.koin.androidContext
@@ -53,6 +55,7 @@ val appModule = module {
     }
     single<UbicacionRepository> { PlayServicesUbicacionRepository(androidContext()) }
     single<ParqueaderoRepository> { SupabaseParqueaderoRepository(get(), get(), get()) }
+    single<PreferenciasUbicacionRepository> { SharedPreferencesUbicacionRepository(androidContext()) }
     factory { CalcularParqueaderosCercanosUseCase() }
 
     // --- ViewModels ---
@@ -61,5 +64,5 @@ val appModule = module {
     viewModel { AgregarVehiculoViewModel(get()) }
     viewModel { (estanciaId: String, parqueadero: String, servicio: String) ->
         CalificacionViewModel(get(), estanciaId, parqueadero, servicio) }
-    viewModel { MapaViewModel(get(), get(), get()) }
+    viewModel { MapaViewModel(get(), get(), get(), get()) }
 }
