@@ -107,4 +107,20 @@
     <string name="filtros_solo_con_cupo_detalle">Al buscar por nombre también se muestran los llenos.</string>
     <string name="filtros_con_servicios">Con servicios adicionales</string>
     <string name="filtros_con_servicios_detalle">El parqueadero ofrece servicios además de parquear.</string>
+    <!-- Ofertas y reservas · modo invitado (UNI-119) -->
+    <string name="invitado_titulo">Ofertas y reservas</string>
+    <string name="invitado_modo">Modo invitado</string>
+    <string name="invitado_volver">Volver</string>
+    <string name="invitado_nota_ofertas">Como invitado puedes ver precios, pero las ofertas son solo para cuentas.</string>
+    <string name="invitado_tu_reserva">Tu reserva</string>
+    <string name="invitado_reserva_confirmada">Confirmada</string>
+    <string name="invitado_reserva_pendiente">Pendiente</string>
+    <string name="invitado_reserva_nota">Esta reserva se identifica con su código de ingreso. Con una cuenta también queda guardada en tu historial.</string>
+    <string name="invitado_reserva_vacia_titulo">No tienes una reserva activa</string>
+    <string name="invitado_reserva_vacia_detalle">Cuando reserves un cupo, aparecerá aquí con su código de ingreso.</string>
+    <string name="invitado_reserva_error">No pudimos cargar tu reserva.</string>
+    <string name="invitado_reintentar">Reintentar</string>
+    <string name="invitado_crear_cuenta_gratis">Crear cuenta gratis</string>
+    <string name="invitado_seguir">Seguir como invitado</string>
+    <string name="invitado_codigo_ingreso">Código de ingreso</string>
 </resources>
