@@ -57,6 +57,7 @@ class PagoViewModel(private val repositorio: PagoRepository) : ViewModel() {
     fun verificarConfirmacion() {
         val id = reservaId ?: return
         if (_estado.value is PagoUiState.Confirmando) return
+        _estado.value = PagoUiState.Confirmando
         viewModelScope.launch {
             _estado.value = when (esperarConfirmacion(id)) {
                 EstadoConfirmacion.CONFIRMADA -> PagoUiState.Confirmado
