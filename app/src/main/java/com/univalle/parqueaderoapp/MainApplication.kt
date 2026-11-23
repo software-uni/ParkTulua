@@ -2,6 +2,7 @@ package com.univalle.parqueaderoapp
 
 import android.app.Application
 import com.google.firebase.auth.FirebaseAuth
+import com.stripe.android.PaymentConfiguration
 import com.univalle.parqueaderoapp.core.network.crearCargadorImagenes
 import com.univalle.parqueaderoapp.di.appModule
 import org.koin.android.ext.koin.androidContext
@@ -17,5 +18,11 @@ class MainApplication : Application() {
         }
 
         coil.Coil.setImageLoader(crearCargadorImagenes(applicationContext, FirebaseAuth.getInstance()))
+
+        // Inicialización de  pública de pruebas
+        PaymentConfiguration.init(
+            applicationContext,
+            BuildConfig.STRIPE_PUBLISHABLE_KEY
+        )
     }
 }

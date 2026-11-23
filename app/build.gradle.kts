@@ -41,9 +41,11 @@ android {
 
         val supabaseUrl = localProperties.getProperty("SUPABASE_URL") ?:""
         val supabaseAnonKey = localProperties.getProperty("SUPABASE_ANON_KEY") ?: ""
+        val stripePublishableKey = localProperties.getProperty("STRIPE_PUBLISHABLE_KEY") ?: ""
 
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
+        buildConfigField("String", "STRIPE_PUBLISHABLE_KEY", "\"$stripePublishableKey\"")
     }
 
     buildTypes {
@@ -127,4 +129,7 @@ dependencies {
     // Renderizador vulkan obligatorio pejecutar Android
     runtimeOnly(libs.maplibre.compose.runtime.vulkan)
     implementation(libs.play.services.location)
+
+    // Stripe Android SDK
+    implementation(libs.stripe.android)
 }
