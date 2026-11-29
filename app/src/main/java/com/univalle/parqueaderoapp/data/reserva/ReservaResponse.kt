@@ -1,11 +1,10 @@
 package com.univalle.parqueaderoapp.data.reserva
 
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
+import com.google.gson.annotations.SerializedName
 
-@Serializable
 data class ReservaResponse(
-    @SerialName("reserva_id") val reservaId: String,
-    @SerialName("vence_en") val venceEn: String,
-    @SerialName("qr") val qr: String
+    @SerializedName("reserva_id") val reservaId: String,
+    @SerializedName("vence_en") val venceEn: String,
+    @SerializedName("qr") val qr: String,
+    @SerializedName("codigo_manual") val codigoManual: String?
 )

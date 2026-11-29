@@ -50,14 +50,15 @@ import com.univalle.parqueaderoapp.ui.vehiculo.screen.TipoVehiculo
 @Composable
 fun SelectorTipoVehiculo(
     tipoSeleccionado : TipoVehiculo?,
-    onSeleccionar: (TipoVehiculo) -> Unit
+    onSeleccionar: (TipoVehiculo) -> Unit,
+    tiposDisponibles: List<TipoVehiculo> = TipoVehiculo.entries
 ){
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        //Recorremos los valores del enum
-        TipoVehiculo.entries.forEach { tipo ->
+        // Recorremos solo los tipos disponibles (por defecto, todos los del enum)
+        tiposDisponibles.forEach { tipo ->
             val esSeleccionado = tipo == tipoSeleccionado
 
             val scale by animateFloatAsState(
