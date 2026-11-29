@@ -37,6 +37,7 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import com.univalle.parqueaderoapp.R
 import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionScreen
 import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionViewModel
@@ -49,6 +50,8 @@ import com.univalle.parqueaderoapp.ui.mapa.DetalleParqueaderoScreen
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaScreen
+import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaViewModel
 
 object AppScreens {
     const val LOGIN_SCREEN = "login_screen"
@@ -221,10 +224,50 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                 exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) },
                 popEnterTransition = { slideInHorizontally(initialOffsetX = { -it }) },
                 popExitTransition = { slideOutHorizontally(targetOffsetX = { it }) }
-            ) {
-                PantallaProvisional("Reservar cupo")
-            }
+            ) { entradaActual ->
+                // Mismo patrón del detalle: el parqueadero elegido vive en el ViewModel del mapa
+                val entradaMapa = remember(entradaActual) {
+                    navController.getBackStackEntry(AppScreens.MAPA_SCREEN)
+                }
+                val mapaViewModel: MapaViewModel = koinViewModel(viewModelStoreOwner = entradaMapa)
+                val estadoMapa by mapaViewModel.uiState.collectAsState()
+                val cercano = estadoMapa.seleccionado
 
+                val reservaViewModel: ReservaViewModel = koinViewModel()
+                val estadoReserva by reservaViewModel.uiState.collectAsState()
+
+                LaunchedEffect(cercano == null) {
+                    if (cercano == null) navController.popBackStack()
+                }
+                LaunchedEffect(cercano?.parqueadero?.id) {
+                    cercano?.let {
+                        reservaViewModel.iniciar(
+                            parqueadero = it.parqueadero,
+                            esInvitado = firebaseAuth.currentUser?.isAnonymous ?: true
+                        )
+                    }
+                }
+
+                // Atrás desde el paso 2 vuelve al paso 1, no sale de la reserva
+                BackHandler(enabled = estadoReserva.paso == 2) {
+                    reservaViewModel.volverAlPaso1()
+                }
+
+                if (estadoReserva.paso == 2) {
+                    PantallaProvisional("Paso 2: pago")
+                } else {
+                    ReservaScreen(
+                        estado = estadoReserva,
+                        onVolver = { navController.popBackStack() },
+                        onTipoSeleccionado = reservaViewModel::onTipoSeleccionado,
+                        onPlacaChange = reservaViewModel::onPlacaChange,
+                        onTiempoLlegadaSeleccionado = reservaViewModel::seleccionarTiempoLlegada,
+                        onAumentarDuracion = reservaViewModel::aumentarDuracion,
+                        onDisminuirDuracion = reservaViewModel::disminuirDuracion,
+                        onContinuar = reservaViewModel::continuarAlPago
+                    )
+                }
+            }
             // Ruta de Calificación (aparece al terminar el pago de una estancia finalizada)
             composable(
                 route = AppScreens.CALIFICACION_RUTA,
