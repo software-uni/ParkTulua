@@ -9,13 +9,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import androidx.lifecycle.viewModelScope
+import com.univalle.parqueaderoapp.domain.model.ParqueaderoMapa
+import com.univalle.parqueaderoapp.domain.model.TipoDisponibilidad
 import kotlinx.coroutines.launch
 
 // 1. El estado: guarda lo que el usuario elige y la respuesta de Supabase
 data class ReservaUiState(
-    // Vienen de la pantalla anterior (detalle del parqueadero)
+    // Datos del parqueadero (vienen del detalle)
     val parqueaderoId: String = "",
-    val tarifaPorHora: Double = 0.0,
+    val nombreParqueadero: String = "",
+    val direccionParqueadero: String = "",
+    val tarifaDesde: Double? = null,
+    val tiposDelParqueadero: List<TipoDisponibilidad> = emptyList(),
 
     // Paso actual del flujo: 1 = tus datos, 2 = pago
     val paso: Int = 1,
@@ -45,11 +50,24 @@ data class ReservaUiState(
     val estaCargando: Boolean = false,
     val errorMensaje: String? = null
 ) {
+    /** Solo los tipos que este parqueadero admite. */
+    val tiposPermitidos: List<TipoVehiculo>
+        get() = TipoVehiculo.entries.filter { t ->
+            tiposDelParqueadero.any { it.tipoCodigo.equals(t.codigo, ignoreCase = true) }
+        }
+
+    private val disponibilidadDelTipo: TipoDisponibilidad?
+        get() = tiposDelParqueadero.firstOrNull { it.tipoCodigo.equals(tipo?.codigo, ignoreCase = true) }
+
+    /** Tarifa del tipo elegido; null si aún no eligió tipo o el parqueadero no la publicó. */
+    val tarifaPorHora: Double?
+        get() = disponibilidadDelTipo?.tarifaHora
+
+    val totalEstimado: Double?
+        get() = tarifaPorHora?.let { it * duracionEstimadaHoras }
+
     val mostrarPlaca: Boolean
         get() = esInvitado && tipo?.requierePlaca == true
-
-    val totalEstimado: Double
-        get() = tarifaPorHora * duracionEstimadaHoras
 
     val puedeContinuar: Boolean
         get() = !estaCargando && if (esInvitado) {
@@ -111,11 +129,14 @@ class ReservaViewModel(
     }
     // --- Datos que llegan de la pantalla anterior ---
 
-    fun iniciar(parqueaderoId: String, tarifaPorHora: Double, esInvitado: Boolean) {
+    fun iniciar(parqueadero: ParqueaderoMapa, esInvitado: Boolean) {
         _uiState.update {
             it.copy(
-                parqueaderoId = parqueaderoId,
-                tarifaPorHora = tarifaPorHora,
+                parqueaderoId = parqueadero.id,
+                nombreParqueadero = parqueadero.nombre,
+                direccionParqueadero = parqueadero.direccion,
+                tarifaDesde = parqueadero.tarifaDesde,
+                tiposDelParqueadero = parqueadero.tipos,
                 esInvitado = esInvitado
             )
         }

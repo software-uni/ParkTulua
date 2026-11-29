@@ -64,6 +64,7 @@ object AppScreens {
     const val ARG_ESTANCIA_ID = "estanciaId"
     const val ARG_PARQUEADERO = "parqueadero"
     const val ARG_SERVICIO = "servicio"
+    const val RESERVAR_SCREEN = "reservar_screen"
     const val CALIFICACION_RUTA =
         "$CALIFICACION_SCREEN/{$ARG_ESTANCIA_ID}?$ARG_PARQUEADERO={$ARG_PARQUEADERO}&$ARG_SERVICIO={$ARG_SERVICIO}"
 
@@ -205,12 +206,24 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                         onVolver = { navController.popBackStack() },
                         onNavegar = {
                             abrirNavegacion(contexto, Coordenada(latitud = p.latitud, longitud = p.longitud), p.nombre)
+                        },
+                        onReservar = {
+                            navController.navigate(AppScreens.RESERVAR_SCREEN) { launchSingleTop = true }
                         }
                     )
                 }
             }
 
             composable(AppScreens.RESERVAS_SCREEN) { PantallaProvisional("Reservas") }
+            composable(
+                route = AppScreens.RESERVAR_SCREEN,
+                enterTransition = { slideInHorizontally(initialOffsetX = { it }) },
+                exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) },
+                popEnterTransition = { slideInHorizontally(initialOffsetX = { -it }) },
+                popExitTransition = { slideOutHorizontally(targetOffsetX = { it }) }
+            ) {
+                PantallaProvisional("Reservar cupo")
+            }
 
             // Ruta de Calificación (aparece al terminar el pago de una estancia finalizada)
             composable(
