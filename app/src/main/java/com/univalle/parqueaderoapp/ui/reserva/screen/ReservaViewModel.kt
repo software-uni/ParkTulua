@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 
 // 1. El estado: guarda lo que el usuario elige y la respuesta de Supabase
 data class ReservaUiState(
@@ -106,5 +108,73 @@ class ReservaViewModel(
 
     fun volverAlPaso1() {
         _uiState.update { it.copy(paso = 1) }
+    }
+    // --- Datos que llegan de la pantalla anterior ---
+
+    fun iniciar(parqueaderoId: String, tarifaPorHora: Double, esInvitado: Boolean) {
+        _uiState.update {
+            it.copy(
+                parqueaderoId = parqueaderoId,
+                tarifaPorHora = tarifaPorHora,
+                esInvitado = esInvitado
+            )
+        }
+    }
+
+    // Solo para quien tiene cuenta: elige uno de sus vehículos guardados
+    fun onVehiculoSeleccionado(vehiculoId: String) {
+        _uiState.update { it.copy(vehiculoId = vehiculoId, errorMensaje = null) }
+    }
+
+    // --- Confirmar ---
+
+    fun confirmarReserva() {
+        val estado = _uiState.value
+        if (!estado.puedeContinuar) return
+
+        val minutosEstancia = estado.duracionEstimadaHoras * 60
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(estaCargando = true, errorMensaje = null) }
+
+            val resultado = if (estado.esInvitado) {
+                val tipo = estado.tipo ?: return@launch
+                reservaRepository.crearReservaInvitada(
+                    parqueaderoId = estado.parqueaderoId,
+                    tipoCodigo = tipo.codigo,
+                    placa = estado.placa.takeIf { tipo.requierePlaca },
+                    duracionEstimadaMin = minutosEstancia,
+                    minutosParaLlegar = estado.minutosParaLlegar
+                )
+            } else {
+                val vehiculoId = estado.vehiculoId ?: return@launch
+                reservaRepository.crearReserva(
+                    parqueaderoId = estado.parqueaderoId,
+                    vehiculoId = vehiculoId,
+                    duracionEstimadaMin = minutosEstancia,
+                    minutosParaLlegar = estado.minutosParaLlegar
+                )
+            }
+
+            resultado
+                .onSuccess { respuesta ->
+                    _uiState.update {
+                        it.copy(
+                            estaCargando = false,
+                            reservaId = respuesta.reservaId,
+                            venceEn = respuesta.venceEn,
+                            codigoQr = respuesta.qr
+                        )
+                    }
+                }
+                .onFailure { e ->
+                    _uiState.update {
+                        it.copy(
+                            estaCargando = false,
+                            errorMensaje = e.message ?: "No se pudo crear la reserva"
+                        )
+                    }
+                }
+        }
     }
 }
