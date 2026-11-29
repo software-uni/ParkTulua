@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
+import com.univalle.parqueaderoapp.domain.model.ReglasPlaca
 class AgregarVehiculoViewModel (
     private val vehiculoRepository: VehiculoRepository
 ) : ViewModel(){
@@ -17,35 +17,21 @@ class AgregarVehiculoViewModel (
     val uiState : StateFlow<AgregarVehiculoUiState> = _uiState.asStateFlow()
 
     fun onTipoSeleccionado(tipo: TipoVehiculo) {
-        val (esValida, mensaje) = validarFormato(_uiState.value.placa, tipo)
+        val (esValida, mensaje) = ReglasPlaca.validar(_uiState.value.placa, tipo.codigo, tipo.requierePlaca)
         _uiState.update {
             it.copy(tipo = tipo, placaValida = esValida, errorFormatoPlaca = mensaje, errorMensaje = null)
         }
     }
 
     fun onPlacaChange(texto: String) {
-        val limpia = texto.uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }
-        val (esValida, mensaje) = validarFormato(limpia, _uiState.value.tipo)
+        val limpia = ReglasPlaca.normalizar(texto)
+        val tipo = _uiState.value.tipo
+        val (esValida, mensaje) = ReglasPlaca.validar(limpia, tipo?.codigo, tipo?.requierePlaca ?: false)
         _uiState.update {
             it.copy(placa = limpia, placaValida = esValida, errorFormatoPlaca = mensaje, errorMensaje = null)
         }
     }
-    private fun validarFormato(placa: String, tipo: TipoVehiculo?): Pair<Boolean, String?> {
-        if (tipo == null || !tipo.requierePlaca) return Pair(true, null)
-        if (placa.isEmpty()) return Pair(false, null)
 
-        return when (tipo.codigo.uppercase()) {
-            "AUTO", "AUTOMOVIL" -> {
-                if (placa.matches(Regex("^[A-Z]{3}\\d{3}$"))) Pair(true, null)
-                else Pair(false, "El auto requiere 3 letras y 3 números (Ej: ABC123)")
-            }
-            "MOTO", "MOTOCICLETA" -> {
-                if (placa.matches(Regex("^[A-Z]{3}\\d{2}[A-Z]?$"))) Pair(true, null)
-                else Pair(false, "La placa de una motocicleta debe tener 3 letras, 2 números y 1 letra (ej: ABC12D)")
-            }
-            else -> Pair(true, null)
-        }
-    }
     fun onGuardar() {
         val estado = _uiState.value
         val tipo = estado.tipo ?: return
