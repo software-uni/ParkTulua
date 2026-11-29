@@ -28,6 +28,9 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.dsl.module
 import java.util.concurrent.TimeUnit
+import com.univalle.parqueaderoapp.data.reserva.ReservaRepository
+import com.univalle.parqueaderoapp.data.reserva.SupabaseReservaRepository
+import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaViewModel
 
 val appModule = module {
 
@@ -45,6 +48,7 @@ val appModule = module {
     // --- Repositorios ---
     single<AuthRepository> { FirebaseAuthRepository(get()) }
     single<VehiculoRepository> { SupabaseVehiculoRepository(get(), get(), get()) }
+    single<ReservaRepository> { SupabaseReservaRepository(get(), get(), get()) }
     single<CalificacionRepository> { SupabaseCalificacionRepository(get(), get()) }
     single<UsuarioRepository> {
         SupabaseUsuarioRepository(
@@ -62,6 +66,7 @@ val appModule = module {
     viewModel { AuthViewModel(get(), get(), get()) }
     viewModel { PerfilViewModel(get(), get(), get()) }
     viewModel { AgregarVehiculoViewModel(get()) }
+    viewModel { ReservaViewModel(get()) }
     viewModel { (estanciaId: String, parqueadero: String, servicio: String) ->
         CalificacionViewModel(get(), estanciaId, parqueadero, servicio) }
     viewModel { MapaViewModel(get(), get(), get(), get()) }
