@@ -1,13 +1,22 @@
 package com.univalle.parqueaderoapp.data.reserva
 
-import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.postgrest.postgrest
-import io.github.jan.supabase.postgrest.rpc
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
+import com.google.firebase.auth.FirebaseAuth
+import com.google.gson.Gson
+import com.univalle.parqueaderoapp.data.supabase.SupabaseConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okio.IOException
+import org.json.JSONObject
 
 class SupabaseReservaRepository(
-    private val supabase: SupabaseClient
+    private val auth: FirebaseAuth,
+    private val cliente: OkHttpClient,
+    private val gson: Gson
 ) : ReservaRepository {
 
     override suspend fun crearReserva(
@@ -16,24 +25,64 @@ class SupabaseReservaRepository(
         duracionEstimadaMin: Int,
         minutosParaLlegar: Int
     ): Result<ReservaResponse> {
-        return try {
-            // 1. Empacamos los datos con los nombres exactos que pusiste en tu función de PostgreSQL
-            val parametros = buildJsonObject {
-                put("p_parqueadero_id", parqueaderoId)
-                put("p_vehiculo_id", vehiculoId)
-                put("p_duracion_estimada_min", duracionEstimadaMin)
-                put("p_minutos_para_llegar", minutosParaLlegar)
-            }
-
-            // 2. Disparamos la función RPC en Supabase y guardamos la respuesta en el modelo que creaste
-            val respuesta = supabase.postgrest.rpc("crear_reserva", parametros).decodeAs<ReservaResponse>()
-
-            // 3. Avisamos que todo salió bien
-            Result.success(respuesta)
-
-        } catch (e: Exception) {
-            // 4. Si la base de datos rechaza la reserva (ej. no hay cupo), capturamos el error
-            Result.failure(Exception(e.message))
-        }
+        val cuerpo = JSONObject()
+            .put("p_parqueadero_id", parqueaderoId)
+            .put("p_vehiculo_id", vehiculoId)
+            .put("p_duracion_estimada_min", duracionEstimadaMin)
+            .put("p_minutos_para_llegar", minutosParaLlegar)
+            .toString()
+        return llamarRpc(SupabaseConfig.URL_CREAR_RESERVA, cuerpo)
     }
+
+    override suspend fun crearReservaInvitada(
+        parqueaderoId: String,
+        tipoCodigo: String,
+        placa: String?,
+        duracionEstimadaMin: Int,
+        minutosParaLlegar: Int
+    ): Result<ReservaResponse> {
+        val cuerpo = JSONObject()
+            .put("p_parqueadero_id", parqueaderoId)
+            .put("p_tipo_codigo", tipoCodigo)
+            // Importante: la bicicleta no lleva placa, pero la función exige el parámetro.
+            // JSONObject.NULL envía "null" en vez de omitir la clave.
+            .put("p_placa", placa ?: JSONObject.NULL)
+            .put("p_duracion_estimada_min", duracionEstimadaMin)
+            .put("p_minutos_para_llegar", minutosParaLlegar)
+            .toString()
+        return llamarRpc(SupabaseConfig.URL_CREAR_RESERVA_INVITADA, cuerpo)
+    }
+
+    private suspend fun llamarRpc(url: String, cuerpoJson: String): Result<ReservaResponse> =
+        withContext(Dispatchers.IO) {
+            val usuario = auth.currentUser
+                ?: return@withContext Result.failure(IllegalStateException("No hay sesion activa"))
+            try {
+                val token = usuario.getIdToken(false).await().token
+                val peticion = Request.Builder()
+                    .url(url)
+                    .header("apikey", SupabaseConfig.ANON_KEY)
+                    .header("Authorization", "Bearer $token")
+                    .post(cuerpoJson.toRequestBody("application/json".toMediaType()))
+                    .build()
+
+                cliente.newCall(peticion).execute().use { respuesta ->
+                    val texto = respuesta.body?.string().orEmpty()
+                    if (!respuesta.isSuccessful) {
+                        // La base de datos devuelve el motivo en "message" (ej. "No hay cupos disponibles")
+                        val mensaje = try {
+                            JSONObject(texto).optString("message", "Error ${respuesta.code}")
+                        } catch (e: Exception) {
+                            "Error ${respuesta.code}"
+                        }
+                        return@withContext Result.failure(IOException(mensaje))
+                    }
+                    Result.success(gson.fromJson(texto, ReservaResponse::class.java))
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
 }
