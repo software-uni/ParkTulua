@@ -26,6 +26,8 @@ import com.univalle.parqueaderoapp.ui.auth.screen.RegistroScreen
 import com.univalle.parqueaderoapp.ui.auth.screen.VerificacionScreen
 import com.univalle.parqueaderoapp.ui.ofertas.screen.InvitadoOfertasReservasScreen
 import com.univalle.parqueaderoapp.ui.ofertas.screen.InvitadoOfertasReservasViewModel
+import com.univalle.parqueaderoapp.ui.ofertas.screen.CuentaReservasScreen
+import com.univalle.parqueaderoapp.ui.ofertas.screen.CuentaReservasViewModel
 import com.univalle.parqueaderoapp.ui.mapa.MapaScreen
 import com.univalle.parqueaderoapp.ui.mapa.MapaViewModel
 import com.univalle.parqueaderoapp.ui.perfil.screen.EditarPerfilScreen
@@ -231,7 +233,24 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                         onSeguirComoInvitado = irAlMapa
                     )
                 } else {
-                    PantallaProvisional("Reservas")
+                    val cuentaViewModel: CuentaReservasViewModel = koinViewModel()
+                    val estadoCuenta by cuentaViewModel.uiState.collectAsState()
+                    LaunchedEffect(Unit) { cuentaViewModel.cargar() }
+                    CuentaReservasScreen(
+                        estado = estadoCuenta,
+                        nombre = firebaseAuth.currentUser?.displayName
+                            ?.trim()?.substringBefore(' ')?.takeIf { it.isNotBlank() },
+                        onVolver = {
+                            navController.navigate(AppScreens.MAPA_SCREEN) {
+                                popUpTo(AppScreens.MAPA_SCREEN) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onReintentar = cuentaViewModel::cargar,
+                        onVerCronometro = { /* F-11 (UNI-56): pendiente */ },
+                        onVerHistorial = { /* F-20 (UNI-66): pendiente */ }
+                    )
                 }
             }
 

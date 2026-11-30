@@ -123,4 +123,24 @@
     <string name="invitado_crear_cuenta_gratis">Crear cuenta gratis</string>
     <string name="invitado_seguir">Seguir como invitado</string>
     <string name="invitado_codigo_ingreso">Código de ingreso</string>
+    <string name="cuenta_reservas_saludo">Hola, %1$s</string>
+    <string name="cuenta_reservas_saludo_sin_nombre">Hola</string>
+    <string name="cuenta_reservas_subtitulo">Tus reservas guardadas</string>
+    <string name="cuenta_reservas_guardadas">Reservas guardadas</string>
+    <string name="cuenta_reservas_una">1 reserva</string>
+    <string name="cuenta_reservas_varias">%1$d reservas</string>
+    <string name="cuenta_reservas_volver">Volver</string>
+    <string name="cuenta_reservas_llega_en">Llega en %1$d min</string>
+    <string name="cuenta_reservas_tiempo_agotado">Se agotó el tiempo para llegar</string>
+    <string name="cuenta_reservas_ver_cronometro">Ver cronómetro</string>
+    <string name="cuenta_reservas_ver_historial">Ver historial completo</string>
+    <string name="cuenta_reservas_vacia_titulo">Aún no tienes reservas</string>
+    <string name="cuenta_reservas_vacia_detalle">Cuando reserves un cupo, aparecerá aquí.</string>
+    <string name="cuenta_reservas_error">No pudimos cargar tus reservas.</string>
+    <string name="cuenta_reservas_reintentar">Reintentar</string>
+    <string name="cuenta_reservas_estado_pendiente">Pendiente</string>
+    <string name="cuenta_reservas_estado_confirmada">Confirmada</string>
+    <string name="cuenta_reservas_estado_utilizada">Utilizada</string>
+    <string name="cuenta_reservas_estado_cancelada">Cancelada</string>
+    <string name="cuenta_reservas_estado_vencida">Vencida</string>
 </resources>

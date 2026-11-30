@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -111,21 +112,13 @@ private fun Encabezado(onVolver: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Surface(
-            onClick = onVolver,
-            shape = RoundedCornerShape(14.dp),
-            color = Neutro0,
-            border = BorderStroke(1.dp, BordeSuave),
-            modifier = Modifier.size(40.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.invitado_volver),
-                    tint = Neutro900,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+        IconButton(onClick = onVolver) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.invitado_volver),
+                tint = Neutro900,
+                modifier = Modifier.size(24.dp)
+            )
         }
         Column {
             Text(
