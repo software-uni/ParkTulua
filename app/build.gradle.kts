@@ -42,9 +42,11 @@ android {
 
         val supabaseUrl = localProperties.getProperty("SUPABASE_URL") ?:""
         val supabaseAnonKey = localProperties.getProperty("SUPABASE_ANON_KEY") ?: ""
+        val stripePublishableKey = localProperties.getProperty("STRIPE_PUBLISHABLE_KEY") ?: ""
 
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
+        buildConfigField("String", "STRIPE_PUBLISHABLE_KEY", "\"$stripePublishableKey\"")
     }
 
     buildTypes {
@@ -83,8 +85,12 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.ui)
     implementation(libs.play.services.maps)
+
+    // Test
     testImplementation(libs.junit)
     testImplementation(libs.junit.jupiter)
+    testImplementation(libs.kotlinx.coroutines.test)
+
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -132,4 +138,7 @@ dependencies {
     // Renderizador vulkan obligatorio pejecutar Android
     runtimeOnly(libs.maplibre.compose.runtime.vulkan)
     implementation(libs.play.services.location)
+
+    // Stripe Android SDK
+    implementation(libs.stripe.android)
 }
