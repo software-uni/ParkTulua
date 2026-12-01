@@ -20,9 +20,14 @@ import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilViewModel
 import com.univalle.parqueaderoapp.ui.vehiculo.screen.AgregarVehiculoViewModel
 import com.univalle.parqueaderoapp.data.calificacion.CalificacionRepository
 import com.univalle.parqueaderoapp.data.calificacion.SupabaseCalificacionRepository
+import com.univalle.parqueaderoapp.data.pagos.FabricaLanzadorPago
+import com.univalle.parqueaderoapp.data.pagos.PagoRepository
+import com.univalle.parqueaderoapp.data.pagos.SupabasePagoRepository
+import com.univalle.parqueaderoapp.data.pagos.stripe.FabricaLanzadorPagoStripe
 import com.univalle.parqueaderoapp.data.repository.SharedPreferencesUbicacionRepository
 import com.univalle.parqueaderoapp.domain.repository.PreferenciasUbicacionRepository
 import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionViewModel
+import com.univalle.parqueaderoapp.ui.pago.screen.PagoViewModel
 import okhttp3.OkHttpClient
 import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.viewmodel.dsl.viewModel
@@ -57,6 +62,8 @@ val appModule = module {
     single<ParqueaderoRepository> { SupabaseParqueaderoRepository(get(), get(), get()) }
     single<PreferenciasUbicacionRepository> { SharedPreferencesUbicacionRepository(androidContext()) }
     factory { CalcularParqueaderosCercanosUseCase() }
+    single<PagoRepository> { SupabasePagoRepository(get(), get(), get()) }
+    single<FabricaLanzadorPago> { FabricaLanzadorPagoStripe(nombreComercio = "ParkTuluá") }
 
     // --- ViewModels ---
     viewModel { AuthViewModel(get(), get(), get()) }
@@ -65,4 +72,5 @@ val appModule = module {
     viewModel { (estanciaId: String, parqueadero: String, servicio: String) ->
         CalificacionViewModel(get(), estanciaId, parqueadero, servicio) }
     viewModel { MapaViewModel(get(), get(), get(), get()) }
+    viewModel { PagoViewModel(get()) }
 }
