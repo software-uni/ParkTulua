@@ -36,6 +36,9 @@ import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 import kotlinx.coroutines.tasks.await
 import com.univalle.parqueaderoapp.data.auth.ActivadorSesionInvitado
+import com.univalle.parqueaderoapp.data.reserva.ReservasCuentaRepository
+import com.univalle.parqueaderoapp.data.reserva.SupabaseReservasCuentaRepository
+import com.univalle.parqueaderoapp.ui.ofertas.screen.CuentaReservasViewModel
 import com.univalle.parqueaderoapp.ui.pago.screen.PagoViewModel
 import okhttp3.OkHttpClient
 import org.koin.android.ext.koin.androidContext
@@ -88,6 +91,7 @@ val appModule = module {
     single<UbicacionRepository> { PlayServicesUbicacionRepository(androidContext()) }
     single<ParqueaderoRepository> { SupabaseParqueaderoRepository(get(), get(), get()) }
     single<ReservaActivaRepository> { SupabaseReservaActivaRepository(get()) }
+    single<ReservasCuentaRepository> { SupabaseReservasCuentaRepository(get(), get()) }
     single<PreferenciasUbicacionRepository> { SharedPreferencesUbicacionRepository(androidContext()) }
     factory { CalcularParqueaderosCercanosUseCase() }
     single<PagoRepository> { SupabasePagoRepository(get(), get(), get()) }
@@ -101,5 +105,6 @@ val appModule = module {
         CalificacionViewModel(get(), estanciaId, parqueadero, servicio) }
     viewModel { MapaViewModel(get(), get(), get(), get()) }
     viewModel { InvitadoOfertasReservasViewModel(get()) }
+    viewModel { CuentaReservasViewModel(get()) }
     viewModel { PagoViewModel(get()) }
 }
