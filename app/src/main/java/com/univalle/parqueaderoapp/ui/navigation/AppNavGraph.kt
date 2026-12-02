@@ -24,6 +24,8 @@ import com.univalle.parqueaderoapp.ui.auth.screen.AuthViewModel
 import com.univalle.parqueaderoapp.ui.auth.screen.LoginScreen
 import com.univalle.parqueaderoapp.ui.auth.screen.RegistroScreen
 import com.univalle.parqueaderoapp.ui.auth.screen.VerificacionScreen
+import com.univalle.parqueaderoapp.ui.ofertas.screen.InvitadoOfertasReservasScreen
+import com.univalle.parqueaderoapp.ui.ofertas.screen.InvitadoOfertasReservasViewModel
 import com.univalle.parqueaderoapp.ui.mapa.MapaScreen
 import com.univalle.parqueaderoapp.ui.mapa.MapaViewModel
 import com.univalle.parqueaderoapp.ui.perfil.screen.EditarPerfilScreen
@@ -210,7 +212,28 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                 }
             }
 
-            composable(AppScreens.RESERVAS_SCREEN) { PantallaProvisional("Reservas") }
+            composable(AppScreens.RESERVAS_SCREEN) {
+                if (firebaseAuth.currentUser?.isAnonymous == true) {
+                    val invitadoViewModel: InvitadoOfertasReservasViewModel = koinViewModel()
+                    val estadoInvitado by invitadoViewModel.uiState.collectAsState()
+                    val irAlMapa: () -> Unit = {
+                        navController.navigate(AppScreens.MAPA_SCREEN) {
+                            popUpTo(AppScreens.MAPA_SCREEN) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                    InvitadoOfertasReservasScreen(
+                        estado = estadoInvitado,
+                        onVolver = irAlMapa,
+                        onReintentar = invitadoViewModel::cargar,
+                        onCrearCuenta = { navController.navigate(AppScreens.REGISTRO_SCREEN) },
+                        onSeguirComoInvitado = irAlMapa
+                    )
+                } else {
+                    PantallaProvisional("Reservas")
+                }
+            }
 
             // Ruta de Calificación (aparece al terminar el pago de una estancia finalizada)
             composable(

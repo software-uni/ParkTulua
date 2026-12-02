@@ -27,6 +27,15 @@ import com.univalle.parqueaderoapp.data.pagos.stripe.FabricaLanzadorPagoStripe
 import com.univalle.parqueaderoapp.data.repository.SharedPreferencesUbicacionRepository
 import com.univalle.parqueaderoapp.domain.repository.PreferenciasUbicacionRepository
 import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionViewModel
+import com.univalle.parqueaderoapp.data.reserva.ReservaActivaRepository
+import com.univalle.parqueaderoapp.data.reserva.SupabaseReservaActivaRepository
+import com.univalle.parqueaderoapp.ui.ofertas.screen.InvitadoOfertasReservasViewModel
+import com.univalle.parqueaderoapp.BuildConfig
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.postgrest.Postgrest
+import kotlinx.coroutines.tasks.await
+import com.univalle.parqueaderoapp.data.auth.ActivadorSesionInvitado
 import com.univalle.parqueaderoapp.ui.pago.screen.PagoViewModel
 import okhttp3.OkHttpClient
 import org.koin.android.ext.koin.androidContext
@@ -46,6 +55,24 @@ val appModule = module {
     }
     single { FotoPerfilLocal(androidContext()) }
     single { Gson() }
+    single { ActivadorSesionInvitado(get(), get()) }
+
+    // Cliente de supabase-kt: cada consulta lleva el token de Firebase del usuario actual
+    // (invitado o cuenta), y las políticas RLS leen de ahí la identidad.
+    single<SupabaseClient> {
+        val auth: FirebaseAuth = get()
+        val activador: ActivadorSesionInvitado = get()
+        createSupabaseClient(
+            supabaseUrl = BuildConfig.SUPABASE_URL,
+            supabaseKey = BuildConfig.SUPABASE_ANON_KEY
+        ) {
+            install(Postgrest)
+            accessToken = {
+                activador.activarSiHaceFalta()
+                auth.currentUser?.getIdToken(false)?.await()?.token
+            }
+        }
+    }
 
     // --- Repositorios ---
     single<AuthRepository> { FirebaseAuthRepository(get()) }
@@ -60,6 +87,7 @@ val appModule = module {
     }
     single<UbicacionRepository> { PlayServicesUbicacionRepository(androidContext()) }
     single<ParqueaderoRepository> { SupabaseParqueaderoRepository(get(), get(), get()) }
+    single<ReservaActivaRepository> { SupabaseReservaActivaRepository(get()) }
     single<PreferenciasUbicacionRepository> { SharedPreferencesUbicacionRepository(androidContext()) }
     factory { CalcularParqueaderosCercanosUseCase() }
     single<PagoRepository> { SupabasePagoRepository(get(), get(), get()) }
@@ -72,5 +100,6 @@ val appModule = module {
     viewModel { (estanciaId: String, parqueadero: String, servicio: String) ->
         CalificacionViewModel(get(), estanciaId, parqueadero, servicio) }
     viewModel { MapaViewModel(get(), get(), get(), get()) }
+    viewModel { InvitadoOfertasReservasViewModel(get()) }
     viewModel { PagoViewModel(get()) }
 }
