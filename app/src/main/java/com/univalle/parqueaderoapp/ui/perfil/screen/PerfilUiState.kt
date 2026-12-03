@@ -11,11 +11,19 @@ data class PerfilUiState(
     val correo: String = "",
     val fotoUrl: String? = null,
     val vehiculos: List<VehiculoUiModel> = emptyList(),
+    val vehiculosCargados: Boolean = false,
     val errorMensaje: String? = null,
     val mensajeAccion: String? = null
 ){
+    /** Primera carga en curso: no se muestra ni la lista ni el estado vacío. */
+    val mostrarCargandoVehiculos: Boolean
+        get() = !vehiculosCargados && errorMensaje == null
+
+    val mostrarErrorVehiculos: Boolean
+        get() = errorMensaje != null
+
     val mostrarEstadoVacio: Boolean
-        get() = !isLoading && vehiculos.isEmpty() && errorMensaje == null
+        get() = vehiculosCargados && vehiculos.isEmpty() && errorMensaje == null
 
     val cantidadVehiculos: Int
         get() = vehiculos.size

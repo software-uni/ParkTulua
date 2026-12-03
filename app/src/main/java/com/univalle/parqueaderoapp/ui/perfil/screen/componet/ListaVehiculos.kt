@@ -24,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -52,7 +53,10 @@ import com.univalle.parqueaderoapp.ui.perfil.screen.VehiculoUiModel
 fun ListaVehiculos(
     vehiculos: List<VehiculoUiModel>,
     cantidad: Int,
+    mostrarCargando: Boolean,
     mostrarEstadoVacio: Boolean,
+    errorMensaje: String?,
+    onReintentarClick: () -> Unit,
     onAgregarVehiculoClick: () -> Unit,
     onEliminarVehiculoClick: (VehiculoUiModel) -> Unit
 ) {
@@ -90,9 +94,40 @@ fun ListaVehiculos(
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
-        if (mostrarEstadoVacio) {
-            EstadoVacioVehiculos(onAgregarVehiculoClick = onAgregarVehiculoClick)
-        } else {
+        when {
+            mostrarCargando -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 48.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = Primario)
+                }
+            }
+            errorMensaje != null -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = errorMensaje,
+                        fontSize = 14.sp,
+                        color = Neutro600,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(onClick = onReintentarClick) {
+                        Text(text = "Reintentar", color = Primario, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            mostrarEstadoVacio -> {
+                EstadoVacioVehiculos(onAgregarVehiculoClick = onAgregarVehiculoClick)
+            }
+            else -> {
             // Dibuja cada vehículo en la lista
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 vehiculos.forEach { vehiculo ->
@@ -119,6 +154,7 @@ fun ListaVehiculos(
                     text = "Agregar otro vehículo",
                     color = Primario
                 )
+            }
             }
         }
     }
