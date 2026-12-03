@@ -222,6 +222,16 @@ class AuthViewModel(
 
     fun cerrarSesion() {
         repository.cerrarSesion()
+        // Limpiar todo el estado de la sesión anterior para que no se reutilice
+        // (credenciales guardadas, mensajes pendientes y banderas de navegación).
+        email = ""
+        contrasena = ""
+        emailError = null
+        contrasenaError = null
+        errorMensaje = null
+        mensajeExito = null
+        mensajeRecuperacion = null
+        sesionIniciada = false
         requiereVerificacion = false
         correoVerificado = false
     }
