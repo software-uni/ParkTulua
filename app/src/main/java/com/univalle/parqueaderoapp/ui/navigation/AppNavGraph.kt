@@ -318,7 +318,7 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                         perfilViewModel.onAccion(accion)
                         when (accion) {
                             is PerfilAccion.CerrarSesionClick -> {
-                                firebaseAuth.signOut()
+                                authViewModel.cerrarSesion()
                                 navController.navigate(AppScreens.LOGIN_SCREEN) {
                                     popUpTo(AppScreens.PERFIL_SCREEN) { inclusive = true }
                                 }

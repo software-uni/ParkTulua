@@ -94,7 +94,10 @@ fun PerfilScreen(
             ListaVehiculos(
                 vehiculos = estado.vehiculos,
                 cantidad = estado.cantidadVehiculos,
+                mostrarCargando = estado.mostrarCargandoVehiculos,
                 mostrarEstadoVacio = estado.mostrarEstadoVacio,
+                errorMensaje = estado.errorMensaje,
+                onReintentarClick = { onAccion(PerfilAccion.RecargarDatos) },
                 onAgregarVehiculoClick = { onAccion(PerfilAccion.AgregarVehiculoClick)},
                 onEliminarVehiculoClick = {vehiculo -> vehiculoAQuitar = vehiculo}
             )
