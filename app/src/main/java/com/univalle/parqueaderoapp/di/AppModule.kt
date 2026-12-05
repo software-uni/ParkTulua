@@ -40,6 +40,12 @@ import com.univalle.parqueaderoapp.data.reserva.ReservasCuentaRepository
 import com.univalle.parqueaderoapp.data.reserva.SupabaseReservasCuentaRepository
 import com.univalle.parqueaderoapp.ui.ofertas.screen.CuentaReservasViewModel
 import com.univalle.parqueaderoapp.ui.pago.screen.PagoViewModel
+import com.univalle.parqueaderoapp.data.historial.HistorialRepository
+import com.univalle.parqueaderoapp.data.historial.SupabaseHistorialRepository
+import com.univalle.parqueaderoapp.data.recibo.ReciboRepository
+import com.univalle.parqueaderoapp.data.recibo.SupabaseReciboRepository
+import com.univalle.parqueaderoapp.ui.historial.screen.HistorialViewModel
+import com.univalle.parqueaderoapp.ui.recibo.ReciboViewModel
 import okhttp3.OkHttpClient
 import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.viewmodel.dsl.viewModel
@@ -96,6 +102,8 @@ val appModule = module {
     factory { CalcularParqueaderosCercanosUseCase() }
     single<PagoRepository> { SupabasePagoRepository(get(), get(), get()) }
     single<FabricaLanzadorPago> { FabricaLanzadorPagoStripe(nombreComercio = "ParkTuluá") }
+    single<HistorialRepository> { SupabaseHistorialRepository(get(), get()) }
+    single<ReciboRepository> { SupabaseReciboRepository(get(), get()) }
 
     // --- ViewModels ---
     viewModel { AuthViewModel(get(), get(), get()) }
@@ -107,4 +115,6 @@ val appModule = module {
     viewModel { InvitadoOfertasReservasViewModel(get()) }
     viewModel { CuentaReservasViewModel(get()) }
     viewModel { PagoViewModel(get()) }
+    viewModel { HistorialViewModel(get()) }
+    viewModel { (pagoId: String) -> ReciboViewModel(get(), pagoId) }
 }
