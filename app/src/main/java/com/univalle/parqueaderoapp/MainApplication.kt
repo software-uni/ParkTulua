@@ -1,7 +1,6 @@
 package com.univalle.parqueaderoapp
 
 import android.app.Application
-import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
 import com.stripe.android.PaymentConfiguration
 import com.univalle.parqueaderoapp.core.network.crearCargadorImagenes
@@ -27,8 +26,6 @@ class MainApplication : Application() {
         val clave = BuildConfig.STRIPE_PUBLISHABLE_KEY
         if (clave.startsWith("pk_")) {
             PaymentConfiguration.init(applicationContext, clave)
-        } else {
-            Log.e("Stripe", "STRIPE_PUBLISHABLE_KEY falta o no es una clave pública (pk_...) en local.properties")
         }
     }
 }

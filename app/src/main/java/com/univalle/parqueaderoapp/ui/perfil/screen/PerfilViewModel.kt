@@ -9,6 +9,7 @@ import com.univalle.parqueaderoapp.data.usuario.UsuarioRepository
 import com.univalle.parqueaderoapp.data.usuario.UsuarioUpdateDto
 import com.univalle.parqueaderoapp.data.vehiculos.VehiculoRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,9 +27,7 @@ class PerfilViewModel(
     private val _uiState = MutableStateFlow(PerfilUiState())
     val uiState: StateFlow<PerfilUiState> = _uiState.asStateFlow()
 
-    init {
-        cargarDatos()
-    }
+    private var cargaJob: Job? = null
 
     fun onAccion(accion: PerfilAccion) {
         when (accion) {
@@ -128,9 +127,15 @@ class PerfilViewModel(
         }
     }
     private fun cargarDatos() {
-        viewModelScope.launch {
+        // Si ya hay una carga en curso, no se lanza otra (evita la doble carga init + ON_RESUME).
+        if (cargaJob?.isActive == true) return
+        cargaJob = viewModelScope.launch {
 
-            _uiState.update { it.copy(isLoading = true, errorMensaje = null) }
+            // Solo se muestra "cargando" en la primera carga; las recargas (ON_RESUME,
+            // tras quitar un vehículo, etc.) refrescan en silencio para evitar parpadeos.
+            _uiState.update {
+                it.copy(isLoading = !it.vehiculosCargados, errorMensaje = null)
+            }
 
             val usuarioActual = auth.currentUser
             val correoReal = usuarioActual?.email ?: ""
@@ -170,6 +175,7 @@ class PerfilViewModel(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
+                        vehiculosCargados = true,
                         vehiculos = listaUiModels
                     )
                 }

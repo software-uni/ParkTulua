@@ -89,7 +89,8 @@ fun LoginScreen(
         viewModel.mensajeExito?.let { exito ->
             Toast.makeText(context, exito, Toast.LENGTH_LONG).show()
             viewModel.limpiarExito() // Limpiamos para que no se repita al rotar
-            onIniciarSesionClick()
+            // La navegación al mapa la hace AppNavGraph con sesionIniciada;
+            // aquí NO se vuelve a llamar a login().
         }
     }
 

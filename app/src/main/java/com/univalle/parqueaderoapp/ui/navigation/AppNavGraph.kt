@@ -1,5 +1,8 @@
 package com.univalle.parqueaderoapp.ui.navigation
 
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -14,46 +17,45 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.google.firebase.auth.FirebaseAuth
+import com.univalle.parqueaderoapp.R
+import com.univalle.parqueaderoapp.core.util.abrirNavegacion
+import com.univalle.parqueaderoapp.domain.model.Coordenada
 import com.univalle.parqueaderoapp.ui.auth.screen.AuthViewModel
 import com.univalle.parqueaderoapp.ui.auth.screen.LoginScreen
 import com.univalle.parqueaderoapp.ui.auth.screen.RegistroScreen
 import com.univalle.parqueaderoapp.ui.auth.screen.VerificacionScreen
+import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionScreen
+import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionViewModel
+import com.univalle.parqueaderoapp.ui.mapa.DetalleParqueaderoScreen
 import com.univalle.parqueaderoapp.ui.mapa.MapaScreen
 import com.univalle.parqueaderoapp.ui.mapa.MapaViewModel
+import com.univalle.parqueaderoapp.ui.ofertas.screen.CuentaReservasScreen
+import com.univalle.parqueaderoapp.ui.ofertas.screen.CuentaReservasViewModel
+import com.univalle.parqueaderoapp.ui.ofertas.screen.InvitadoOfertasReservasScreen
+import com.univalle.parqueaderoapp.ui.ofertas.screen.InvitadoOfertasReservasViewModel
+import com.univalle.parqueaderoapp.ui.pagos.PagoRoute
+import com.univalle.parqueaderoapp.ui.pagos.PagoViewModel
 import com.univalle.parqueaderoapp.ui.perfil.screen.EditarPerfilScreen
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilAccion
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilScreen
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilViewModel
+import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaScreen
+import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaViewModel
 import com.univalle.parqueaderoapp.ui.shared.navegacion.BarraNavegacion
-import com.univalle.parqueaderoapp.ui.shared.screens.PantallaProvisional
 import com.univalle.parqueaderoapp.ui.vehiculo.screen.AgregarVehiculoScreen
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
-import android.net.Uri
-import android.widget.Toast
-import androidx.activity.compose.BackHandler
-import com.univalle.parqueaderoapp.R
-import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionScreen
-import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionViewModel
-import androidx.navigation.NavType
-import androidx.navigation.navArgument
-import androidx.compose.runtime.remember
-import com.univalle.parqueaderoapp.core.util.abrirNavegacion
-import com.univalle.parqueaderoapp.domain.model.Coordenada
-import com.univalle.parqueaderoapp.ui.mapa.DetalleParqueaderoScreen
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import com.univalle.parqueaderoapp.ui.pagos.PagoRoute
-import com.univalle.parqueaderoapp.ui.pagos.PagoViewModel
-import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaScreen
-import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaViewModel
 
 object AppScreens {
     const val LOGIN_SCREEN = "login_screen"
@@ -180,7 +182,7 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                 MapaScreen(
                     viewModel = mapaViewModel,
                     onVerDetalle = {
-                        navController.navigate(AppScreens.DETALLE_PARQUEADERO_SCREEN) { launchSingleTop = true}
+                        navController.navigate(AppScreens.DETALLE_PARQUEADERO_SCREEN) { launchSingleTop = true }
                     },
                     onBarraNavegacionVisible = { barraNavegacionVisible = it }
                 )
@@ -219,7 +221,46 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                 }
             }
 
-            composable(AppScreens.RESERVAS_SCREEN) { PantallaProvisional("Reservas") }
+            composable(AppScreens.RESERVAS_SCREEN) {
+                if (firebaseAuth.currentUser?.isAnonymous == true) {
+                    val invitadoViewModel: InvitadoOfertasReservasViewModel = koinViewModel()
+                    val estadoInvitado by invitadoViewModel.uiState.collectAsState()
+                    val irAlMapa: () -> Unit = {
+                        navController.navigate(AppScreens.MAPA_SCREEN) {
+                            popUpTo(AppScreens.MAPA_SCREEN) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                    InvitadoOfertasReservasScreen(
+                        estado = estadoInvitado,
+                        onVolver = irAlMapa,
+                        onReintentar = invitadoViewModel::cargar,
+                        onCrearCuenta = { navController.navigate(AppScreens.REGISTRO_SCREEN) },
+                        onSeguirComoInvitado = irAlMapa
+                    )
+                } else {
+                    val cuentaViewModel: CuentaReservasViewModel = koinViewModel()
+                    val estadoCuenta by cuentaViewModel.uiState.collectAsState()
+                    LaunchedEffect(Unit) { cuentaViewModel.cargar() }
+                    CuentaReservasScreen(
+                        estado = estadoCuenta,
+                        nombre = firebaseAuth.currentUser?.displayName
+                            ?.trim()?.substringBefore(' ')?.takeIf { it.isNotBlank() },
+                        onVolver = {
+                            navController.navigate(AppScreens.MAPA_SCREEN) {
+                                popUpTo(AppScreens.MAPA_SCREEN) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        onReintentar = cuentaViewModel::cargar,
+                        onVerCronometro = { /* F-11 (UNI-56): pendiente */ },
+                        onVerHistorial = { /* F-20 (UNI-66): pendiente */ }
+                    )
+                }
+            }
+
             composable(
                 route = AppScreens.RESERVAR_SCREEN,
                 enterTransition = { slideInHorizontally(initialOffsetX = { it }) },
@@ -285,6 +326,7 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                     )
                 }
             }
+
             // Ruta de Calificación (aparece al terminar el pago de una estancia finalizada)
             composable(
                 route = AppScreens.CALIFICACION_RUTA,
@@ -349,7 +391,7 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                         perfilViewModel.onAccion(accion)
                         when (accion) {
                             is PerfilAccion.CerrarSesionClick -> {
-                                firebaseAuth.signOut()
+                                authViewModel.cerrarSesion()
                                 navController.navigate(AppScreens.LOGIN_SCREEN) {
                                     popUpTo(AppScreens.PERFIL_SCREEN) { inclusive = true }
                                 }
@@ -371,7 +413,7 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
 
             // 6. Ruta de Editar Perfil (Comparte el ViewModel con el padre usando Koin)
             composable(AppScreens.EDITAR_PERFIL_SCREEN) { backStackEntryEditar ->
-                val parentEntry = androidx.compose.runtime.remember(backStackEntryEditar) {
+                val parentEntry = remember(backStackEntryEditar) {
                     navController.getBackStackEntry(AppScreens.PERFIL_SCREEN)
                 }
 
