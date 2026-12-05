@@ -8,9 +8,15 @@ import com.univalle.parqueaderoapp.data.auth.AuthRepository
 import com.univalle.parqueaderoapp.data.auth.FirebaseAuthRepository
 import com.univalle.parqueaderoapp.data.calificacion.CalificacionRepository
 import com.univalle.parqueaderoapp.data.calificacion.SupabaseCalificacionRepository
+import com.univalle.parqueaderoapp.data.fidelizacion.SellosRepository
+import com.univalle.parqueaderoapp.data.fidelizacion.SupabaseSellosRepository
+import com.univalle.parqueaderoapp.data.historial.HistorialRepository
+import com.univalle.parqueaderoapp.data.historial.SupabaseHistorialRepository
 import com.univalle.parqueaderoapp.data.pago.PagoRepositoryImpl
 import com.univalle.parqueaderoapp.data.parqueaderos.ParqueaderoRepository
 import com.univalle.parqueaderoapp.data.parqueaderos.SupabaseParqueaderoRepository
+import com.univalle.parqueaderoapp.data.recibo.ReciboRepository
+import com.univalle.parqueaderoapp.data.recibo.SupabaseReciboRepository
 import com.univalle.parqueaderoapp.data.repository.PlayServicesUbicacionRepository
 import com.univalle.parqueaderoapp.data.repository.SharedPreferencesUbicacionRepository
 import com.univalle.parqueaderoapp.data.reserva.ReservaActivaRepository
@@ -32,11 +38,13 @@ import com.univalle.parqueaderoapp.domain.repository.UbicacionRepository
 import com.univalle.parqueaderoapp.domain.usecase.CalcularParqueaderosCercanosUseCase
 import com.univalle.parqueaderoapp.ui.auth.screen.AuthViewModel
 import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionViewModel
+import com.univalle.parqueaderoapp.ui.historial.screen.HistorialViewModel
 import com.univalle.parqueaderoapp.ui.mapa.MapaViewModel
 import com.univalle.parqueaderoapp.ui.ofertas.screen.CuentaReservasViewModel
 import com.univalle.parqueaderoapp.ui.ofertas.screen.InvitadoOfertasReservasViewModel
 import com.univalle.parqueaderoapp.ui.pagos.PagoViewModel
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilViewModel
+import com.univalle.parqueaderoapp.ui.recibo.ReciboViewModel
 import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaViewModel
 import com.univalle.parqueaderoapp.ui.vehiculo.screen.AgregarVehiculoViewModel
 import com.univalle.parqueaderoapp.ui.reserva.activa.ReservaActivaViewModel
@@ -98,7 +106,10 @@ val appModule = module {
     single<ParqueaderoRepository> { SupabaseParqueaderoRepository(get(), get(), get()) }
     single<ReservaActivaRepository> { SupabaseReservaActivaRepository(get()) }
     single<ReservasCuentaRepository> { SupabaseReservasCuentaRepository(get(), get()) }
+    single<SellosRepository> { SupabaseSellosRepository(get()) }
     single<PreferenciasUbicacionRepository> { SharedPreferencesUbicacionRepository(androidContext()) }
+    single<HistorialRepository> { SupabaseHistorialRepository(get(), get()) }
+    single<ReciboRepository> { SupabaseReciboRepository(get(), get()) }
     factory { CalcularParqueaderosCercanosUseCase() }
     factory { CrearIntencionPagoUseCase(get()) }
     factory { EsperarConfirmacionPagoUseCase(get()) }
@@ -113,7 +124,9 @@ val appModule = module {
     }
     viewModel { MapaViewModel(get(), get(), get(), get()) }
     viewModel { InvitadoOfertasReservasViewModel(get()) }
-    viewModel { CuentaReservasViewModel(get()) }
+    viewModel { CuentaReservasViewModel(get(), get()) }
     viewModel { PagoViewModel(get(), get(), get()) }
     viewModel { ReservaActivaViewModel(get()) }
+    viewModel { HistorialViewModel(get()) }
+    viewModel { (pagoId: String) -> ReciboViewModel(get(), pagoId) }
 }

@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -38,6 +39,8 @@ import com.univalle.parqueaderoapp.ui.auth.screen.RegistroScreen
 import com.univalle.parqueaderoapp.ui.auth.screen.VerificacionScreen
 import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionScreen
 import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionViewModel
+import com.univalle.parqueaderoapp.ui.historial.screen.HistorialScreen
+import com.univalle.parqueaderoapp.ui.historial.screen.HistorialViewModel
 import com.univalle.parqueaderoapp.ui.mapa.DetalleParqueaderoScreen
 import com.univalle.parqueaderoapp.ui.mapa.MapaScreen
 import com.univalle.parqueaderoapp.ui.mapa.MapaViewModel
@@ -51,6 +54,9 @@ import com.univalle.parqueaderoapp.ui.perfil.screen.EditarPerfilScreen
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilAccion
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilScreen
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilViewModel
+import com.univalle.parqueaderoapp.ui.recibo.ReciboScreen
+import com.univalle.parqueaderoapp.ui.recibo.ReciboViewModel
+import com.univalle.parqueaderoapp.ui.recibo.compartirRecibo
 import com.univalle.parqueaderoapp.ui.reserva.activa.ReservaActivaScreen
 import com.univalle.parqueaderoapp.ui.reserva.activa.ReservaActivaViewModel
 import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaScreen
@@ -85,13 +91,19 @@ object AppScreens {
                 "?$ARG_PARQUEADERO=${Uri.encode(parqueadero)}&$ARG_SERVICIO=${Uri.encode(servicio)}"
     const val DETALLE_PARQUEADERO_SCREEN = "detalle_parqueadero_screen"
     const val RESERVA_ACTIVA_SCREEN = "reserva_activa_screen"
+
+    const val HISTORIAL_SCREEN = "historial_screen"
+    const val ARG_PAGO_ID = "pagoId"
+    const val RECIBO_RUTA = "recibo_screen/{$ARG_PAGO_ID}"
+
+    fun rutaRecibo(pagoId: String): String = "recibo_screen/${Uri.encode(pagoId)}"
 }
 
 
 @Composable
 fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
     val navController = rememberNavController()
-    val contexto = androidx.compose.ui.platform.LocalContext.current
+    val contexto = LocalContext.current
     val firebaseAuth = FirebaseAuth.getInstance()
 
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -264,7 +276,7 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                         onVerCronometro = {
                             navController.navigate(AppScreens.RESERVA_ACTIVA_SCREEN) { launchSingleTop = true }
                         },
-                        onVerHistorial = { /* F-20 (UNI-66): pendiente */ }
+                        onVerHistorial = { navController.navigate(AppScreens.HISTORIAL_SCREEN) }
                     )
                 }
             }
@@ -569,6 +581,35 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                 AgregarVehiculoScreen(
                     onRegistroExitoso = { navController.popBackStack() },
                     onVolverClick = { navController.popBackStack() }
+                )
+            }
+
+            // Historial de pago
+            composable(AppScreens.HISTORIAL_SCREEN) {
+                val historialViewModel: HistorialViewModel = koinViewModel()
+                val estado by historialViewModel.uiState.collectAsState()
+                HistorialScreen(
+                    estado = estado,
+                    onVolver = { navController.popBackStack() },
+                    onVerRecibo = { pagoId -> navController.navigate(AppScreens.rutaRecibo(pagoId)) },
+                    onCargarMas = historialViewModel::cargarMas,
+                    onReintentar = historialViewModel::reintentar
+                )
+            }
+
+            // Recibo de pago
+            composable(
+                route = AppScreens.RECIBO_RUTA,
+                arguments = listOf(navArgument(AppScreens.ARG_PAGO_ID) { type = NavType.StringType })
+            ) { entrada ->
+                val pagoId = entrada.arguments?.getString(AppScreens.ARG_PAGO_ID).orEmpty()
+                val reciboViewModel: ReciboViewModel = koinViewModel(parameters = { parametersOf(pagoId) })
+                val estado by reciboViewModel.uiState.collectAsState()
+                ReciboScreen(
+                    estado = estado,
+                    onVolver = { navController.popBackStack() },
+                    onCompartir = { recibo -> compartirRecibo(contexto, recibo) },
+                    onReintentar = reciboViewModel::cargar
                 )
             }
         }
