@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="historial_titulo">Historial</string>
+    <string name="historial_subtitulo">Solo operaciones de tu cuenta</string>
+    <string name="historial_volver">Volver</string>
+    <string name="historial_estado_pendiente">Pendiente</string>
+    <string name="historial_estado_confirmada">Confirmada</string>
+    <string name="historial_estado_utilizada">Utilizada</string>
+    <string name="historial_estado_cancelada">Cancelada</string>
+    <string name="historial_estado_vencida">Vencida</string>
+    <string name="historial_pago_aprobado">Pago aprobado</string>
+    <string name="historial_pago_pendiente">Pago pendiente</string>
+    <string name="historial_pago_rechazado">Pago rechazado</string>
+    <string name="historial_sin_cobro">Sin cobro</string>
+    <string name="historial_ver_recibo">Ver recibo</string>
+    <string name="historial_cargar_mas">Cargar más</string>
+    <string name="historial_error_cargar_mas">No pudimos cargar más operaciones.</string>
+    <string name="historial_vacio_titulo">Aún no tienes operaciones</string>
+    <string name="historial_vacio_descripcion">Cuando reserves o uses un parqueadero, aparecerá aquí.</string>
+    <string name="recibo_titulo">Recibo</string>
+    <string name="recibo_parqueadero">Parqueadero</string>
+    <string name="recibo_vehiculo">Vehículo</string>
+    <string name="recibo_total_pagado">Total pagado</string>
+    <string name="recibo_medio_pago">Medio de pago</string>
+    <string name="recibo_referencia">Referencia</string>
+    <string name="recibo_compartir">Compartir recibo</string>
+    <string name="recibo_no_encontrado_titulo">No encontramos este recibo</string>
+    <string name="recibo_no_encontrado_descripcion">Puede que el pago ya no esté disponible en tu cuenta.</string>
+</resources>
