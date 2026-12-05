@@ -261,7 +261,7 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                         },
                         onReintentar = cuentaViewModel::cargar,
                         onVerCronometro = { /* F-11 (UNI-56): pendiente */ },
-                        onVerHistorial = { /* F-20 (UNI-66): pendiente */ }
+                        onVerHistorial = { navController.navigate(AppScreens.HISTORIAL_SCREEN) }
                     )
                 }
             }
