@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="estado_cargando">Cargando…</string>
+    <string name="estado_error_titulo">No pudimos cargar la información</string>
+    <string name="estado_error_descripcion">No pudimos cargar la información. Intenta nuevamente.</string>
+    <string name="estado_error_sin_conexion">No tienes conexión a internet. Comprueba tu conexión e inténtalo nuevamente.</string>
+    <string name="estado_reintentar">Reintentar</string>
+</resources>
