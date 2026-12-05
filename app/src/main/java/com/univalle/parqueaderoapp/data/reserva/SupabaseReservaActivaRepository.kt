@@ -40,12 +40,10 @@ class SupabaseReservaActivaRepository(
 
     override suspend fun cancelarReserva(reservaId: String): Result<Unit> {
         return try {
-            supabase.postgrest.from("reserva")
-                .update({
-                    set("estado", "cancelada")
-                }) {
-                    filter { eq("id", reservaId) }
-                }
+            supabase.postgrest.rpc(
+                "cancelar_reserva",
+                buildJsonObject { put("p_reserva_id", reservaId) }
+            )
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -53,7 +51,6 @@ class SupabaseReservaActivaRepository(
             Result.failure(e)
         }
     }
-
     private suspend fun obtenerCodigo(reservaId: String): String? {
         return try {
             supabase.postgrest.rpc(
