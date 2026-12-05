@@ -279,6 +279,7 @@ class AuthViewModel(
             errorMensaje = null
             val resultado = repository.iniciarSesionInvitado()
             resultado.onSuccess {
+                sincronizarConSupabase()   // <- NUEVO: le da el rol al invitado
                 mensajeExito = "Exito Entraste como invitado"
                 sesionIniciada = true
             }.onFailure { exception ->

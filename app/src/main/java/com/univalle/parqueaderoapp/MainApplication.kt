@@ -19,10 +19,13 @@ class MainApplication : Application() {
 
         coil.Coil.setImageLoader(crearCargadorImagenes(applicationContext, FirebaseAuth.getInstance()))
 
-        // Inicialización de  pública de pruebas
-        PaymentConfiguration.init(
-            applicationContext,
-            BuildConfig.STRIPE_PUBLISHABLE_KEY
-        )
+        iniciarStripe()
+    }
+
+    private fun iniciarStripe() {
+        val clave = BuildConfig.STRIPE_PUBLISHABLE_KEY
+        if (clave.startsWith("pk_")) {
+            PaymentConfiguration.init(applicationContext, clave)
+        }
     }
 }

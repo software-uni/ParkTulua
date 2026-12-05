@@ -1,5 +1,8 @@
 package com.univalle.parqueaderoapp.ui.navigation
 
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -14,51 +17,51 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.google.firebase.auth.FirebaseAuth
+import com.univalle.parqueaderoapp.R
+import com.univalle.parqueaderoapp.core.util.abrirNavegacion
+import com.univalle.parqueaderoapp.domain.model.Coordenada
 import com.univalle.parqueaderoapp.ui.auth.screen.AuthViewModel
 import com.univalle.parqueaderoapp.ui.auth.screen.LoginScreen
 import com.univalle.parqueaderoapp.ui.auth.screen.RegistroScreen
 import com.univalle.parqueaderoapp.ui.auth.screen.VerificacionScreen
-import com.univalle.parqueaderoapp.ui.ofertas.screen.InvitadoOfertasReservasScreen
-import com.univalle.parqueaderoapp.ui.ofertas.screen.InvitadoOfertasReservasViewModel
-import com.univalle.parqueaderoapp.ui.ofertas.screen.CuentaReservasScreen
-import com.univalle.parqueaderoapp.ui.ofertas.screen.CuentaReservasViewModel
+import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionScreen
+import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionViewModel
+import com.univalle.parqueaderoapp.ui.historial.screen.HistorialScreen
+import com.univalle.parqueaderoapp.ui.historial.screen.HistorialViewModel
+import com.univalle.parqueaderoapp.ui.mapa.DetalleParqueaderoScreen
 import com.univalle.parqueaderoapp.ui.mapa.MapaScreen
 import com.univalle.parqueaderoapp.ui.mapa.MapaViewModel
+import com.univalle.parqueaderoapp.ui.ofertas.screen.CuentaReservasScreen
+import com.univalle.parqueaderoapp.ui.ofertas.screen.CuentaReservasViewModel
+import com.univalle.parqueaderoapp.ui.ofertas.screen.InvitadoOfertasReservasScreen
+import com.univalle.parqueaderoapp.ui.ofertas.screen.InvitadoOfertasReservasViewModel
+import com.univalle.parqueaderoapp.ui.pagos.PagoRoute
+import com.univalle.parqueaderoapp.ui.pagos.PagoViewModel
 import com.univalle.parqueaderoapp.ui.perfil.screen.EditarPerfilScreen
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilAccion
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilScreen
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilViewModel
-import com.univalle.parqueaderoapp.ui.shared.navegacion.BarraNavegacion
-import com.univalle.parqueaderoapp.ui.shared.screens.PantallaProvisional
-import com.univalle.parqueaderoapp.ui.vehiculo.screen.AgregarVehiculoScreen
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
-import android.net.Uri
-import android.widget.Toast
-import com.univalle.parqueaderoapp.R
-import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionScreen
-import com.univalle.parqueaderoapp.ui.calificacion.screen.CalificacionViewModel
-import androidx.navigation.NavType
-import androidx.navigation.navArgument
-import androidx.compose.runtime.remember
-import com.univalle.parqueaderoapp.core.util.abrirNavegacion
-import com.univalle.parqueaderoapp.domain.model.Coordenada
-import com.univalle.parqueaderoapp.ui.mapa.DetalleParqueaderoScreen
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
-import com.univalle.parqueaderoapp.ui.historial.screen.HistorialScreen
-import com.univalle.parqueaderoapp.ui.historial.screen.HistorialViewModel
 import com.univalle.parqueaderoapp.ui.recibo.ReciboScreen
 import com.univalle.parqueaderoapp.ui.recibo.ReciboViewModel
 import com.univalle.parqueaderoapp.ui.recibo.compartirRecibo
+import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaScreen
+import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaViewModel
+import com.univalle.parqueaderoapp.ui.shared.navegacion.BarraNavegacion
+import com.univalle.parqueaderoapp.ui.vehiculo.screen.AgregarVehiculoScreen
+import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 object AppScreens {
     const val LOGIN_SCREEN = "login_screen"
@@ -74,6 +77,7 @@ object AppScreens {
     const val ARG_ESTANCIA_ID = "estanciaId"
     const val ARG_PARQUEADERO = "parqueadero"
     const val ARG_SERVICIO = "servicio"
+    const val RESERVAR_SCREEN = "reservar_screen"
     const val CALIFICACION_RUTA =
         "$CALIFICACION_SCREEN/{$ARG_ESTANCIA_ID}?$ARG_PARQUEADERO={$ARG_PARQUEADERO}&$ARG_SERVICIO={$ARG_SERVICIO}"
 
@@ -93,7 +97,7 @@ object AppScreens {
 @Composable
 fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
     val navController = rememberNavController()
-    val contexto = androidx.compose.ui.platform.LocalContext.current
+    val contexto = LocalContext.current
     val firebaseAuth = FirebaseAuth.getInstance()
 
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -190,7 +194,7 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                 MapaScreen(
                     viewModel = mapaViewModel,
                     onVerDetalle = {
-                        navController.navigate(AppScreens.DETALLE_PARQUEADERO_SCREEN) { launchSingleTop = true}
+                        navController.navigate(AppScreens.DETALLE_PARQUEADERO_SCREEN) { launchSingleTop = true }
                     },
                     onBarraNavegacionVisible = { barraNavegacionVisible = it }
                 )
@@ -221,6 +225,9 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                         onVolver = { navController.popBackStack() },
                         onNavegar = {
                             abrirNavegacion(contexto, Coordenada(latitud = p.latitud, longitud = p.longitud), p.nombre)
+                        },
+                        onReservar = {
+                            navController.navigate(AppScreens.RESERVAR_SCREEN) { launchSingleTop = true }
                         }
                     )
                 }
@@ -262,6 +269,72 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                         onReintentar = cuentaViewModel::cargar,
                         onVerCronometro = { /* F-11 (UNI-56): pendiente */ },
                         onVerHistorial = { navController.navigate(AppScreens.HISTORIAL_SCREEN) }
+                    )
+                }
+            }
+
+            composable(
+                route = AppScreens.RESERVAR_SCREEN,
+                enterTransition = { slideInHorizontally(initialOffsetX = { it }) },
+                exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) },
+                popEnterTransition = { slideInHorizontally(initialOffsetX = { -it }) },
+                popExitTransition = { slideOutHorizontally(targetOffsetX = { it }) }
+            ) { entradaActual ->
+                // Mismo patrón del detalle: el parqueadero elegido vive en el ViewModel del mapa
+                val entradaMapa = remember(entradaActual) {
+                    navController.getBackStackEntry(AppScreens.MAPA_SCREEN)
+                }
+                val mapaViewModel: MapaViewModel = koinViewModel(viewModelStoreOwner = entradaMapa)
+                val estadoMapa by mapaViewModel.uiState.collectAsState()
+                val cercano = estadoMapa.seleccionado
+
+                val reservaViewModel: ReservaViewModel = koinViewModel()
+                val estadoReserva by reservaViewModel.uiState.collectAsState()
+
+                LaunchedEffect(cercano == null) {
+                    if (cercano == null) navController.popBackStack()
+                }
+                LaunchedEffect(cercano?.parqueadero?.id) {
+                    cercano?.let {
+                        reservaViewModel.iniciar(
+                            parqueadero = it.parqueadero,
+                            esInvitado = firebaseAuth.currentUser?.isAnonymous ?: true
+                        )
+                    }
+                }
+
+                // Atrás desde el paso 2 vuelve al paso 1, no sale de la reserva
+                BackHandler(enabled = estadoReserva.paso == 2) {
+                    reservaViewModel.volverAlPaso1()
+                }
+
+                if (estadoReserva.paso == 2) {
+                    val pagoViewModel: PagoViewModel = koinViewModel(viewModelStoreOwner = entradaActual)
+                    PagoRoute(
+                        estadoReserva = estadoReserva,
+                        pagoViewModel = pagoViewModel,
+                        onVolver = { reservaViewModel.volverAlPaso1() },
+                        onPagarConTarjeta = {
+                            reservaViewModel.confirmarReserva { id -> pagoViewModel.iniciarPago(id) }
+                        },
+                        onPagarEnParqueadero = {
+                            reservaViewModel.confirmarReserva { navController.popBackStack() } // provisional, ver abajo
+                        },
+                        onPagoExitoso = {
+                            navController.popBackStack()
+                        }
+                    )
+                } else {
+                    ReservaScreen(
+                        estado = estadoReserva,
+                        onVolver = { navController.popBackStack() },
+                        onTipoSeleccionado = reservaViewModel::onTipoSeleccionado,
+                        onPlacaChange = reservaViewModel::onPlacaChange,
+                        onVehiculoSeleccionado = reservaViewModel::onVehiculoSeleccionado,
+                        onTiempoLlegadaSeleccionado = reservaViewModel::seleccionarTiempoLlegada,
+                        onAumentarDuracion = reservaViewModel::aumentarDuracion,
+                        onDisminuirDuracion = reservaViewModel::disminuirDuracion,
+                        onContinuar = reservaViewModel::continuarAlPago
                     )
                 }
             }
@@ -352,7 +425,7 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
 
             // 6. Ruta de Editar Perfil (Comparte el ViewModel con el padre usando Koin)
             composable(AppScreens.EDITAR_PERFIL_SCREEN) { backStackEntryEditar ->
-                val parentEntry = androidx.compose.runtime.remember(backStackEntryEditar) {
+                val parentEntry = remember(backStackEntryEditar) {
                     navController.getBackStackEntry(AppScreens.PERFIL_SCREEN)
                 }
 
@@ -401,7 +474,7 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                 )
             }
 
-            //Historial de pago
+            // Historial de pago
             composable(AppScreens.HISTORIAL_SCREEN) {
                 val historialViewModel: HistorialViewModel = koinViewModel()
                 val estado by historialViewModel.uiState.collectAsState()
@@ -413,7 +486,8 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                     onReintentar = historialViewModel::reintentar
                 )
             }
-            //Histrial recibo pago
+
+            // Recibo de pago
             composable(
                 route = AppScreens.RECIBO_RUTA,
                 arguments = listOf(navArgument(AppScreens.ARG_PAGO_ID) { type = NavType.StringType })
@@ -421,7 +495,6 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                 val pagoId = entrada.arguments?.getString(AppScreens.ARG_PAGO_ID).orEmpty()
                 val reciboViewModel: ReciboViewModel = koinViewModel(parameters = { parametersOf(pagoId) })
                 val estado by reciboViewModel.uiState.collectAsState()
-                val contexto = LocalContext.current
                 ReciboScreen(
                     estado = estado,
                     onVolver = { navController.popBackStack() },

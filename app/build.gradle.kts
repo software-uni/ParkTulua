@@ -133,6 +133,9 @@ dependencies {
     // Koin para Inyección de Dependencias en Jetpack Compose
     implementation("io.insert-koin:koin-androidx-compose:3.5.6")
 
+    // Pagos: Stripe (hoja de pago prediseñada)
+    implementation("com.stripe:stripe-android:23.26.0")
+
     // Libreria principal MapLibre Compose
     implementation(libs.maplibre.compose)
     // Renderizador vulkan obligatorio pejecutar Android
