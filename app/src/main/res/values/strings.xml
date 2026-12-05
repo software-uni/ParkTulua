@@ -143,4 +143,11 @@
     <string name="cuenta_reservas_estado_utilizada">Utilizada</string>
     <string name="cuenta_reservas_estado_cancelada">Cancelada</string>
     <string name="cuenta_reservas_estado_vencida">Vencida</string>
+    <string name="cuenta_sellos_titulo">Tus sellos</string>
+    <string name="cuenta_sellos_progreso">%1$d de %2$d sellos</string>
+    <string name="cuenta_sellos_listo">¡Ya puedes usar tu hora gratis en tu próxima reserva!</string>
+    <plurals name="cuenta_sellos_faltan">
+        <item quantity="one">Te falta %1$d sello para tu hora gratis</item>
+        <item quantity="other">Te faltan %1$d sellos para tu hora gratis</item>
+    </plurals>
 </resources>
