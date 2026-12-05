@@ -59,6 +59,8 @@ import com.univalle.parqueaderoapp.ui.recibo.ReciboViewModel
 import com.univalle.parqueaderoapp.ui.recibo.compartirRecibo
 import com.univalle.parqueaderoapp.ui.reserva.activa.ReservaActivaScreen
 import com.univalle.parqueaderoapp.ui.reserva.activa.ReservaActivaViewModel
+import com.univalle.parqueaderoapp.ui.reserva.llegada.LlegadaQrRoute
+import com.univalle.parqueaderoapp.ui.reserva.llegada.LlegadaViewModel
 import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaScreen
 import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaViewModel
 import com.univalle.parqueaderoapp.ui.shared.navegacion.BarraNavegacion
@@ -89,8 +91,14 @@ object AppScreens {
     fun rutaCalificacion(estanciaId: String, parqueadero: String, servicio: String = ""): String =
         "$CALIFICACION_SCREEN/${Uri.encode(estanciaId)}" +
                 "?$ARG_PARQUEADERO=${Uri.encode(parqueadero)}&$ARG_SERVICIO=${Uri.encode(servicio)}"
+
     const val DETALLE_PARQUEADERO_SCREEN = "detalle_parqueadero_screen"
     const val RESERVA_ACTIVA_SCREEN = "reserva_activa_screen"
+    const val LLEGADA_QR_SCREEN = "llegada_qr_screen"
+    const val ARG_RESERVA_ID = LlegadaViewModel.ARG_RESERVA_ID
+    const val LLEGADA_QR_RUTA = "$LLEGADA_QR_SCREEN/{$ARG_RESERVA_ID}"
+
+    fun rutaLlegadaQr(reservaId: String): String = "$LLEGADA_QR_SCREEN/${Uri.encode(reservaId)}"
 
     const val HISTORIAL_SCREEN = "historial_screen"
     const val ARG_PAGO_ID = "pagoId"
@@ -445,7 +453,30 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                     onAbrirCancelar = activaViewModel::abrirDialogoCancelar,
                     onCerrarCancelar = activaViewModel::cerrarDialogoCancelar,
                     onConfirmarCancelar = activaViewModel::confirmarCancelacion,
-                    onReintentar = { activaViewModel.cargarDesdeServidor() }
+                    onReintentar = { activaViewModel.cargarDesdeServidor() },
+                    onVerQrClick = { reservaId ->
+                        navController.navigate(AppScreens.rutaLlegadaQr(reservaId)) {
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
+
+            // Ruta "¡Llegaste! - QR de ingreso y código de retiro" (F-11)
+            composable(
+                route = AppScreens.LLEGADA_QR_RUTA,
+                arguments = listOf(
+                    navArgument(AppScreens.ARG_RESERVA_ID) { type = NavType.StringType }
+                ),
+                enterTransition = { slideInHorizontally(initialOffsetX = { it }) },
+                exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) },
+                popEnterTransition = { slideInHorizontally(initialOffsetX = { -it }) },
+                popExitTransition = { slideOutHorizontally(targetOffsetX = { it }) }
+            ) {
+                val llegadaViewModel: LlegadaViewModel = koinViewModel()
+                LlegadaQrRoute(
+                    viewModel = llegadaViewModel,
+                    onVerReserva = { navController.popBackStack() }
                 )
             }
 

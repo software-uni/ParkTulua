@@ -72,6 +72,7 @@ fun ReservaActivaScreen(
     onCerrarCancelar: () -> Unit,
     onConfirmarCancelar: () -> Unit,
     onReintentar: () -> Unit,
+    onVerQrClick: (String) -> Unit = {},
 ) {
     if (estado.mostrarDialogoCancelar) {
         AlertDialog(
@@ -224,7 +225,7 @@ fun ReservaActivaScreen(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     // Banner informativo del código y QR
-                    BannerAvisoLlegada()
+                    BannerAvisoLlegada(onClick = { onVerQrClick(reserva.id) })
 
                     estado.errorMensaje?.let { error ->
                         Spacer(modifier = Modifier.height(10.dp))
@@ -496,8 +497,9 @@ private fun TarjetaResumenReserva(reserva: ReservaActiva) {
 }
 
 @Composable
-private fun BannerAvisoLlegada() {
+private fun BannerAvisoLlegada(onClick: () -> Unit) {
     Surface(
+        onClick = onClick,
         color = AcentoClaro,
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth()
