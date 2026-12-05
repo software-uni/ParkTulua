@@ -8,6 +8,8 @@ import com.univalle.parqueaderoapp.data.auth.AuthRepository
 import com.univalle.parqueaderoapp.data.auth.FirebaseAuthRepository
 import com.univalle.parqueaderoapp.data.calificacion.CalificacionRepository
 import com.univalle.parqueaderoapp.data.calificacion.SupabaseCalificacionRepository
+import com.univalle.parqueaderoapp.data.fidelizacion.SellosRepository
+import com.univalle.parqueaderoapp.data.fidelizacion.SupabaseSellosRepository
 import com.univalle.parqueaderoapp.data.historial.HistorialRepository
 import com.univalle.parqueaderoapp.data.historial.SupabaseHistorialRepository
 import com.univalle.parqueaderoapp.data.pago.PagoRepositoryImpl
@@ -103,6 +105,7 @@ val appModule = module {
     single<ParqueaderoRepository> { SupabaseParqueaderoRepository(get(), get(), get()) }
     single<ReservaActivaRepository> { SupabaseReservaActivaRepository(get()) }
     single<ReservasCuentaRepository> { SupabaseReservasCuentaRepository(get(), get()) }
+    single<SellosRepository> { SupabaseSellosRepository(get()) }
     single<PreferenciasUbicacionRepository> { SharedPreferencesUbicacionRepository(androidContext()) }
     single<HistorialRepository> { SupabaseHistorialRepository(get(), get()) }
     single<ReciboRepository> { SupabaseReciboRepository(get(), get()) }
@@ -120,7 +123,7 @@ val appModule = module {
     }
     viewModel { MapaViewModel(get(), get(), get(), get()) }
     viewModel { InvitadoOfertasReservasViewModel(get()) }
-    viewModel { CuentaReservasViewModel(get()) }
+    viewModel { CuentaReservasViewModel(get(), get()) }
     viewModel { PagoViewModel(get(), get(), get()) }
     viewModel { HistorialViewModel(get()) }
     viewModel { (pagoId: String) -> ReciboViewModel(get(), pagoId) }
