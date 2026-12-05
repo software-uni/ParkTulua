@@ -49,6 +49,7 @@ class PerfilViewModel(
     }
     private fun eliminarCuenta() {
         viewModelScope.launch {
+            cargaJob?.cancel()
             val usuario = auth.currentUser ?: return@launch
 
             // 1. ¿El login es reciente? (menos de 5 minutos = 5 * 60 * 1000 ms)
@@ -72,7 +73,8 @@ class PerfilViewModel(
                     } catch (e: Exception) {
                         Log.e("Perfil", "No se pudo borrar la cuenta de Firebase", e)
                     }
-                    // 4. Cerrar sesión local
+                    // 4. Resetear estado y cerrar sesión local
+                    _uiState.update { PerfilUiState() }
                     auth.signOut()
                 }
                 .onFailure { e ->

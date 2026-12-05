@@ -53,24 +53,46 @@ class SupabaseReservaRepository(
         return llamarRpc(SupabaseConfig.URL_CREAR_RESERVA_INVITADA, cuerpo)
     }
 
+    private suspend fun obtenerToken(forzarRefresco: Boolean = false): String? {
+        val usuario = auth.currentUser ?: return null
+        return try {
+            usuario.getIdToken(forzarRefresco).await().token
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     override suspend fun obtenerEstado(reservaId: String): Result<String> =
         withContext(Dispatchers.IO) {
             val usuario = auth.currentUser
                 ?: return@withContext Result.failure(IllegalStateException("No hay sesion activa"))
             try {
-                val token = usuario.getIdToken(false).await().token
+                var token = obtenerToken(false)
                 val url = "${SupabaseConfig.REST_URL}/reserva?id=eq.$reservaId&select=estado"
-                val peticion = Request.Builder()
+                var peticion = Request.Builder()
                     .url(url)
                     .header("apikey", SupabaseConfig.ANON_KEY)
                     .header("Authorization", "Bearer $token")
                     .get()
                     .build()
 
-                cliente.newCall(peticion).execute().use { respuesta ->
-                    val texto = respuesta.body?.string().orEmpty()
-                    if (!respuesta.isSuccessful) {
-                        return@withContext Result.failure(IOException("Error ${respuesta.code}"))
+                var respuesta = cliente.newCall(peticion).execute()
+                if (respuesta.code == 401) {
+                    respuesta.close()
+                    token = obtenerToken(true)
+                    peticion = Request.Builder()
+                        .url(url)
+                        .header("apikey", SupabaseConfig.ANON_KEY)
+                        .header("Authorization", "Bearer $token")
+                        .get()
+                        .build()
+                    respuesta = cliente.newCall(peticion).execute()
+                }
+
+                respuesta.use { resp ->
+                    val texto = resp.body?.string().orEmpty()
+                    if (!resp.isSuccessful) {
+                        return@withContext Result.failure(IOException("Error ${resp.code}"))
                     }
                     val jsonArray = org.json.JSONArray(texto)
                     if (jsonArray.length() == 0) return@withContext Result.failure(IOException("Reserva no encontrada"))
@@ -89,22 +111,34 @@ class SupabaseReservaRepository(
             val usuario = auth.currentUser
                 ?: return@withContext Result.failure(IllegalStateException("No hay sesion activa"))
             try {
-                val token = usuario.getIdToken(false).await().token
-                val peticion = Request.Builder()
+                var token = obtenerToken(false)
+                var peticion = Request.Builder()
                     .url(url)
                     .header("apikey", SupabaseConfig.ANON_KEY)
                     .header("Authorization", "Bearer $token")
                     .post(cuerpoJson.toRequestBody("application/json".toMediaType()))
                     .build()
 
-                cliente.newCall(peticion).execute().use { respuesta ->
-                    val texto = respuesta.body?.string().orEmpty()
-                    if (!respuesta.isSuccessful) {
-                        // La base de datos devuelve el motivo en "message" (ej. "No hay cupos disponibles")
+                var respuesta = cliente.newCall(peticion).execute()
+                if (respuesta.code == 401) {
+                    respuesta.close()
+                    token = obtenerToken(true)
+                    peticion = Request.Builder()
+                        .url(url)
+                        .header("apikey", SupabaseConfig.ANON_KEY)
+                        .header("Authorization", "Bearer $token")
+                        .post(cuerpoJson.toRequestBody("application/json".toMediaType()))
+                        .build()
+                    respuesta = cliente.newCall(peticion).execute()
+                }
+
+                respuesta.use { resp ->
+                    val texto = resp.body?.string().orEmpty()
+                    if (!resp.isSuccessful) {
                         val mensaje = try {
-                            JSONObject(texto).optString("message", "Error ${respuesta.code}")
+                            JSONObject(texto).optString("message", "Error ${resp.code}")
                         } catch (e: Exception) {
-                            "Error ${respuesta.code}"
+                            "Error ${resp.code}"
                         }
                         return@withContext Result.failure(IOException(mensaje))
                     }

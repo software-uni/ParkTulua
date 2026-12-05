@@ -19,9 +19,11 @@ import com.univalle.parqueaderoapp.data.recibo.ReciboRepository
 import com.univalle.parqueaderoapp.data.recibo.SupabaseReciboRepository
 import com.univalle.parqueaderoapp.data.repository.PlayServicesUbicacionRepository
 import com.univalle.parqueaderoapp.data.repository.SharedPreferencesUbicacionRepository
+import com.univalle.parqueaderoapp.data.reserva.LlegadaRepository
 import com.univalle.parqueaderoapp.data.reserva.ReservaActivaRepository
 import com.univalle.parqueaderoapp.data.reserva.ReservaRepository
 import com.univalle.parqueaderoapp.data.reserva.ReservasCuentaRepository
+import com.univalle.parqueaderoapp.data.reserva.SupabaseLlegadaRepository
 import com.univalle.parqueaderoapp.data.reserva.SupabaseReservaActivaRepository
 import com.univalle.parqueaderoapp.data.reserva.SupabaseReservaRepository
 import com.univalle.parqueaderoapp.data.reserva.SupabaseReservasCuentaRepository
@@ -48,6 +50,7 @@ import com.univalle.parqueaderoapp.ui.recibo.ReciboViewModel
 import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaViewModel
 import com.univalle.parqueaderoapp.ui.vehiculo.screen.AgregarVehiculoViewModel
 import com.univalle.parqueaderoapp.ui.reserva.activa.ReservaActivaViewModel
+import com.univalle.parqueaderoapp.ui.reserva.llegada.LlegadaViewModel
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
@@ -102,6 +105,7 @@ val appModule = module {
             gson = get()
         )
     }
+    single<LlegadaRepository> { SupabaseLlegadaRepository(get()) }
     single<UbicacionRepository> { PlayServicesUbicacionRepository(androidContext()) }
     single<ParqueaderoRepository> { SupabaseParqueaderoRepository(get(), get(), get()) }
     single<ReservaActivaRepository> { SupabaseReservaActivaRepository(get()) }
@@ -115,7 +119,7 @@ val appModule = module {
     factory { EsperarConfirmacionPagoUseCase(get()) }
 
     // --- ViewModels ---
-    viewModel { AuthViewModel(get(), get(), get()) }
+    viewModel { AuthViewModel(get(), get(), get(), get()) }
     viewModel { PerfilViewModel(get(), get(), get()) }
     viewModel { AgregarVehiculoViewModel(get()) }
     viewModel { ReservaViewModel(get(), get()) }
@@ -129,4 +133,5 @@ val appModule = module {
     viewModel { ReservaActivaViewModel(get()) }
     viewModel { HistorialViewModel(get()) }
     viewModel { (pagoId: String) -> ReciboViewModel(get(), pagoId) }
+    viewModel { LlegadaViewModel(get(), get()) }
 }

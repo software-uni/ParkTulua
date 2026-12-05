@@ -113,7 +113,7 @@ dependencies {
     implementation("io.ktor:ktor-client-android:2.3.12")
     implementation("io.coil-kt:coil-compose:2.4.0")
     implementation(libs.okhttp)
-
+    implementation("com.google.zxing:core:3.5.3")
     // --- Dependencias fusionadas (HEAD + main) ---
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt:coil-compose:2.6.0") // Mantenemos la versión más reciente de tu rama

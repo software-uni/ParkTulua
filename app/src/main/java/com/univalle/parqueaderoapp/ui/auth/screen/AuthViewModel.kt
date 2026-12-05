@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.auth.FirebaseAuth
+import com.univalle.parqueaderoapp.data.auth.ActivadorSesionInvitado
 import com.univalle.parqueaderoapp.data.auth.AuthRepository
 import com.univalle.parqueaderoapp.data.usuario.FotoPerfilLocal
 import com.univalle.parqueaderoapp.data.usuario.UsuarioRepository
@@ -16,10 +18,18 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
+sealed interface EstadoSesionInicial {
+    data object Verificando : EstadoSesionInicial
+    data object Autenticado : EstadoSesionInicial
+    data object RequiereVerificacion : EstadoSesionInicial
+    data object NoAutenticado : EstadoSesionInicial
+}
+
 class AuthViewModel(
     private val repository: AuthRepository,
     private val usuarioRepository: UsuarioRepository,
-    private val fotoLocal: FotoPerfilLocal
+    private val fotoLocal: FotoPerfilLocal,
+    private val activadorInvitado: ActivadorSesionInvitado
 ) : ViewModel() {
 
 
@@ -57,8 +67,51 @@ class AuthViewModel(
     var correoVerificado by mutableStateOf(false)
         private set
     var sesionIniciada by mutableStateOf(false)
+    var estadoSesionInicial by mutableStateOf<EstadoSesionInicial>(EstadoSesionInicial.Verificando)
+        private set
     var introVista by mutableStateOf(false)
         private set
+
+    fun verificarSesionInicial() {
+        viewModelScope.launch {
+            estadoSesionInicial = EstadoSesionInicial.Verificando
+            val uid = repository.uidActual()
+            if (uid == null) {
+                estadoSesionInicial = EstadoSesionInicial.NoAutenticado
+                return@launch
+            }
+
+            val currentUser = FirebaseAuth.getInstance().currentUser
+            if (currentUser?.isAnonymous == true) {
+                activadorInvitado.activarSiHaceFalta()
+                estadoSesionInicial = EstadoSesionInicial.Autenticado
+                return@launch
+            }
+
+            repository.verificarCorreo()
+                .onSuccess { verificado ->
+                    if (verificado) {
+                        sincronizarConSupabase()
+                        estadoSesionInicial = EstadoSesionInicial.Autenticado
+                    } else {
+                        requiereVerificacion = true
+                        estadoSesionInicial = EstadoSesionInicial.RequiereVerificacion
+                    }
+                }
+                .onFailure { excepcion ->
+                    val msj = excepcion.localizedMessage?.lowercase().orEmpty()
+                    val esErrorRed = excepcion is com.google.firebase.FirebaseNetworkException ||
+                            excepcion is java.io.IOException ||
+                            msj.contains("network") || msj.contains("conexion") || msj.contains("connection")
+                    if (esErrorRed) {
+                        estadoSesionInicial = EstadoSesionInicial.Autenticado
+                    } else {
+                        cerrarSesion()
+                        estadoSesionInicial = EstadoSesionInicial.NoAutenticado
+                    }
+                }
+        }
+    }
     fun marcarIntroVista() {
         introVista = true
     }
@@ -197,18 +250,22 @@ class AuthViewModel(
         if (isLoading || correoVerificado) return
         viewModelScope.launch {
             if (!silecioso) isLoading = true
-            repository.verificarCorreo()
-                .onSuccess { verificado ->
-                    if (verificado) {
-                        sincronizarConSupabase()
-                        correoVerificado = true
-                    } else {
-                        errorMensaje =
-                            "Aún no has verificado tu correo. Revisa tu bandeja y toca el enlace."
+            try {
+                repository.verificarCorreo()
+                    .onSuccess { verificado ->
+                        if (verificado) {
+                            sincronizarConSupabase()
+                            correoVerificado = true
+                            estadoSesionInicial = EstadoSesionInicial.Autenticado
+                        } else {
+                            errorMensaje =
+                                "Aún no has verificado tu correo. Revisa tu bandeja y toca el enlace."
+                        }
                     }
-                }
-                .onFailure { errorMensaje = it.localizedMessage ?: "No se pudo comprobar" }
-            isLoading = false
+                    .onFailure { errorMensaje = it.localizedMessage ?: "No se pudo comprobar" }
+            } finally {
+                isLoading = false
+            }
         }
     }
 
@@ -222,8 +279,6 @@ class AuthViewModel(
 
     fun cerrarSesion() {
         repository.cerrarSesion()
-        // Limpiar todo el estado de la sesión anterior para que no se reutilice
-        // (credenciales guardadas, mensajes pendientes y banderas de navegación).
         email = ""
         contrasena = ""
         emailError = null
@@ -234,6 +289,7 @@ class AuthViewModel(
         sesionIniciada = false
         requiereVerificacion = false
         correoVerificado = false
+        estadoSesionInicial = EstadoSesionInicial.NoAutenticado
     }
 
     fun login() {
@@ -242,33 +298,45 @@ class AuthViewModel(
             return
         }
         viewModelScope.launch {
+            isLoading = true
             errorMensaje = null
-            repository.iniciarSesion(email, contrasena)
-                .onSuccess {
-                    repository.verificarCorreo().onSuccess { verificado ->
-                        if (verificado) {
-                            sincronizarConSupabase()
-                            mensajeExito = "¡Éxito! Sesión iniciada."
-                            sesionIniciada = true
-                        } else {
-                            requiereVerificacion = true
-                        }
+            try {
+                repository.iniciarSesion(email, contrasena)
+                    .onSuccess {
+                        repository.verificarCorreo().onSuccess { verificado ->
+                            if (verificado) {
+                                sincronizarConSupabase()
+                                mensajeExito = "¡Éxito! Sesión iniciada."
+                                sesionIniciada = true
+                                estadoSesionInicial = EstadoSesionInicial.Autenticado
+                            } else {
+                                requiereVerificacion = true
+                                estadoSesionInicial = EstadoSesionInicial.RequiereVerificacion
+                            }
+                        }.onFailure { errorMensaje = it.localizedMessage ?: "Error al iniciar sesión" }
                     }.onFailure { errorMensaje = it.localizedMessage ?: "Error al iniciar sesión" }
-
-                }.onFailure { errorMensaje = it.localizedMessage ?: "Error al iniciar sesión" }
+            } finally {
+                isLoading = false
+            }
         }
     }
 
     fun loginConGoogle(idToken: String) {
         viewModelScope.launch {
-            val resultado = repository.iniciarSesionConGoogle(idToken)
-            resultado.onSuccess {
-                // ¡Éxito! Aquí navegaremos a la pantalla del mapa después
-                sincronizarConSupabase()
-                mensajeExito = "¡Éxito! Entraste con Google."
-                sesionIniciada = true
-            }.onFailure { excepcion ->
-                errorMensaje = excepcion.localizedMessage ?: "Error con Google"
+            isLoading = true
+            errorMensaje = null
+            try {
+                val resultado = repository.iniciarSesionConGoogle(idToken)
+                resultado.onSuccess {
+                    sincronizarConSupabase()
+                    mensajeExito = "¡Éxito! Entraste con Google."
+                    sesionIniciada = true
+                    estadoSesionInicial = EstadoSesionInicial.Autenticado
+                }.onFailure { excepcion ->
+                    errorMensaje = excepcion.localizedMessage ?: "Error con Google"
+                }
+            } finally {
+                isLoading = false
             }
         }
     }
@@ -276,14 +344,20 @@ class AuthViewModel(
 
     fun loginInivitado() {
         viewModelScope.launch {
+            isLoading = true
             errorMensaje = null
-            val resultado = repository.iniciarSesionInvitado()
-            resultado.onSuccess {
-                sincronizarConSupabase()   // <- NUEVO: le da el rol al invitado
-                mensajeExito = "Exito Entraste como invitado"
-                sesionIniciada = true
-            }.onFailure { exception ->
-                errorMensaje = exception.localizedMessage ?: "Error al entrar como invitado "
+            try {
+                val resultado = repository.iniciarSesionInvitado()
+                resultado.onSuccess {
+                    sincronizarConSupabase()
+                    mensajeExito = "¡Éxito! Entraste como invitado"
+                    sesionIniciada = true
+                    estadoSesionInicial = EstadoSesionInicial.Autenticado
+                }.onFailure { exception ->
+                    errorMensaje = exception.localizedMessage ?: "Error al entrar como invitado"
+                }
+            } finally {
+                isLoading = false
             }
         }
     }
@@ -322,10 +396,10 @@ class AuthViewModel(
 class AuthViewModelFactory(
     private val repository: AuthRepository,
     private val usuarioRepository: UsuarioRepository,
-    private val fotoLocal: FotoPerfilLocal
-
+    private val fotoLocal: FotoPerfilLocal,
+    private val activadorInvitado: ActivadorSesionInvitado
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        return AuthViewModel(repository, usuarioRepository, fotoLocal) as T
+        return AuthViewModel(repository, usuarioRepository, fotoLocal, activadorInvitado) as T
     }
 }

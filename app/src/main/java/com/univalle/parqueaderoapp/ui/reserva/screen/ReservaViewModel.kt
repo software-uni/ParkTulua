@@ -198,44 +198,47 @@ class ReservaViewModel(
 
         viewModelScope.launch {
             _uiState.update { it.copy(estaCargando = true, errorMensaje = null) }
+            try {
+                val resultado = if (estado.esInvitado) {
+                    reservaRepository.crearReservaInvitada(
+                        parqueaderoId = estado.parqueaderoId,
+                        tipoCodigo = checkNotNull(tipo).codigo,
+                        placa = estado.placa.takeIf { tipo.requierePlaca },
+                        duracionEstimadaMin = minutosEstancia,
+                        minutosParaLlegar = estado.minutosParaLlegar
+                    )
+                } else {
+                    reservaRepository.crearReserva(
+                        parqueaderoId = estado.parqueaderoId,
+                        vehiculoId = checkNotNull(vehiculoId),
+                        duracionEstimadaMin = minutosEstancia,
+                        minutosParaLlegar = estado.minutosParaLlegar
+                    )
+                }
 
-            val resultado = if (estado.esInvitado) {
-                reservaRepository.crearReservaInvitada(
-                    parqueaderoId = estado.parqueaderoId,
-                    tipoCodigo = checkNotNull(tipo).codigo,
-                    placa = estado.placa.takeIf { tipo.requierePlaca },
-                    duracionEstimadaMin = minutosEstancia,
-                    minutosParaLlegar = estado.minutosParaLlegar
-                )
-            } else {
-                reservaRepository.crearReserva(
-                    parqueaderoId = estado.parqueaderoId,
-                    vehiculoId = checkNotNull(vehiculoId),
-                    duracionEstimadaMin = minutosEstancia,
-                    minutosParaLlegar = estado.minutosParaLlegar
-                )
+                resultado
+                    .onSuccess { respuesta ->
+                        _uiState.update {
+                            it.copy(
+                                estaCargando = false,
+                                reservaId = respuesta.reservaId,
+                                venceEn = respuesta.venceEn,
+                                codigoQr = respuesta.qr
+                            )
+                        }
+                        alCrearse(respuesta.reservaId)
+                    }
+                    .onFailure { e ->
+                        _uiState.update {
+                            it.copy(
+                                estaCargando = false,
+                                errorMensaje = e.message ?: "No se pudo crear la reserva"
+                            )
+                        }
+                    }
+            } finally {
+                _uiState.update { it.copy(estaCargando = false) }
             }
-
-            resultado
-                .onSuccess { respuesta ->
-                    _uiState.update {
-                        it.copy(
-                            estaCargando = false,
-                            reservaId = respuesta.reservaId,
-                            venceEn = respuesta.venceEn,
-                            codigoQr = respuesta.qr
-                        )
-                    }
-                    alCrearse(respuesta.reservaId)
-                }
-                .onFailure { e ->
-                    _uiState.update {
-                        it.copy(
-                            estaCargando = false,
-                            errorMensaje = e.message ?: "No se pudo crear la reserva"
-                        )
-                    }
-                }
         }
     }
 }
