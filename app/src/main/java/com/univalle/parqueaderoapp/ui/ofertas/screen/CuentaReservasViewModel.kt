@@ -3,6 +3,7 @@ package com.univalle.parqueaderoapp.ui.ofertas.screen
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.univalle.parqueaderoapp.data.fidelizacion.SellosRepository
 import com.univalle.parqueaderoapp.data.reserva.ReservasCuentaRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,19 +13,30 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class CuentaReservasViewModel(
-    private val repositorio: ReservasCuentaRepository
+    private val repositorio: ReservasCuentaRepository,
+    private val sellosRepositorio: SellosRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CuentaReservasUiState())
     val uiState: StateFlow<CuentaReservasUiState> = _uiState.asStateFlow()
 
     private var cargaEnCurso: Job? = null
+    private var sellosEnCurso: Job? = null
 
     /** Si ya hay datos en pantalla, se refrescan sin volver a mostrar el indicador de carga. */
     fun cargar() {
         cargaEnCurso?.cancel()
         _uiState.update {
             it.copy(cargando = it.activa == null && it.anteriores.isEmpty(), error = false)
+        }
+        // Los sellos son un extra: si fallan, la pantalla de reservas sigue igual.
+        sellosEnCurso?.cancel()
+        sellosEnCurso = viewModelScope.launch {
+            sellosRepositorio.obtenerMisSellos()
+                .onSuccess { sellos -> _uiState.update { it.copy(sellos = sellos) } }
+                .onFailure { causa ->
+                    Log.w("CuentaReservas", "No se pudieron cargar los sellos: ${causa.message}")
+                }
         }
         cargaEnCurso = viewModelScope.launch {
             repositorio.obtenerReservas()

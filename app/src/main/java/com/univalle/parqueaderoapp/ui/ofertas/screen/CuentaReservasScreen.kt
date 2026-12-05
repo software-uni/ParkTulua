@@ -100,6 +100,7 @@ fun CuentaReservasScreen(
                 estado.vacio -> CuentaVacio()
                 else -> {
                     val total = (if (estado.activa != null) 1 else 0) + estado.anteriores.size
+                    SellosSeccion(sellos = estado.sellos)
                     CuentaSeccion(total = total)
                     estado.activa?.let { activa ->
                         CuentaTarjetaActiva(reserva = activa, onVerCronometro = onVerCronometro)
