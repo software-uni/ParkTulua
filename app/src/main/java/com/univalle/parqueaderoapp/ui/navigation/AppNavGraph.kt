@@ -30,6 +30,7 @@ import androidx.navigation.navArgument
 import com.google.firebase.auth.FirebaseAuth
 import com.univalle.parqueaderoapp.R
 import com.univalle.parqueaderoapp.core.util.abrirNavegacion
+import com.univalle.parqueaderoapp.data.reserva.ReservaActiva
 import com.univalle.parqueaderoapp.domain.model.Coordenada
 import com.univalle.parqueaderoapp.ui.auth.screen.AuthViewModel
 import com.univalle.parqueaderoapp.ui.auth.screen.LoginScreen
@@ -50,12 +51,16 @@ import com.univalle.parqueaderoapp.ui.perfil.screen.EditarPerfilScreen
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilAccion
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilScreen
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilViewModel
+import com.univalle.parqueaderoapp.ui.reserva.activa.ReservaActivaScreen
+import com.univalle.parqueaderoapp.ui.reserva.activa.ReservaActivaViewModel
 import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaScreen
 import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaViewModel
 import com.univalle.parqueaderoapp.ui.shared.navegacion.BarraNavegacion
 import com.univalle.parqueaderoapp.ui.vehiculo.screen.AgregarVehiculoScreen
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
+import java.time.Instant
+import java.time.OffsetDateTime
 
 object AppScreens {
     const val LOGIN_SCREEN = "login_screen"
@@ -79,6 +84,7 @@ object AppScreens {
         "$CALIFICACION_SCREEN/${Uri.encode(estanciaId)}" +
                 "?$ARG_PARQUEADERO=${Uri.encode(parqueadero)}&$ARG_SERVICIO=${Uri.encode(servicio)}"
     const val DETALLE_PARQUEADERO_SCREEN = "detalle_parqueadero_screen"
+    const val RESERVA_ACTIVA_SCREEN = "reserva_activa_screen"
 }
 
 
@@ -255,7 +261,9 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                             }
                         },
                         onReintentar = cuentaViewModel::cargar,
-                        onVerCronometro = { /* F-11 (UNI-56): pendiente */ },
+                        onVerCronometro = {
+                            navController.navigate(AppScreens.RESERVA_ACTIVA_SCREEN) { launchSingleTop = true }
+                        },
                         onVerHistorial = { /* F-20 (UNI-66): pendiente */ }
                     )
                 }
@@ -296,6 +304,42 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                     reservaViewModel.volverAlPaso1()
                 }
 
+                val irAReservaActiva: (String, Boolean) -> Unit = { idReserva, pagadoOnline ->
+                    val p = cercano?.parqueadero
+                    val placaActual = if (estadoReserva.esInvitado) {
+                        estadoReserva.placa.takeIf { it.isNotBlank() }
+                    } else {
+                        estadoReserva.vehiculoSeleccionado?.placa
+                    }
+                    val tipoActual = if (estadoReserva.esInvitado) {
+                        estadoReserva.tipo?.nombre?.replaceFirstChar { it.uppercase() }
+                    } else {
+                        estadoReserva.vehiculoSeleccionado?.tipo
+                    }
+                    val vence = estadoReserva.venceEn
+                        ?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
+                        ?: Instant.now().plusSeconds(estadoReserva.minutosParaLlegar * 60L)
+
+                    entradaMapa.savedStateHandle["reserva_activa_obj"] = arrayListOf(
+                        idReserva,
+                        p?.nombre ?: estadoReserva.nombreParqueadero,
+                        p?.direccion ?: estadoReserva.direccionParqueadero,
+                        p?.latitud?.toString().orEmpty(),
+                        p?.longitud?.toString().orEmpty(),
+                        tipoActual.orEmpty(),
+                        placaActual.orEmpty(),
+                        vence.toString(),
+                        estadoReserva.duracionEstimadaHoras.toString(),
+                        estadoReserva.tarifaPorHora?.toString().orEmpty(),
+                        estadoReserva.totalEstimado?.toString().orEmpty(),
+                        pagadoOnline.toString()
+                    )
+                    navController.navigate(AppScreens.RESERVA_ACTIVA_SCREEN) {
+                        popUpTo(AppScreens.MAPA_SCREEN) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
+
                 if (estadoReserva.paso == 2) {
                     val pagoViewModel: PagoViewModel = koinViewModel(viewModelStoreOwner = entradaActual)
                     PagoRoute(
@@ -306,10 +350,10 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                             reservaViewModel.confirmarReserva { id -> pagoViewModel.iniciarPago(id) }
                         },
                         onPagarEnParqueadero = {
-                            reservaViewModel.confirmarReserva { navController.popBackStack() } // provisional, ver abajo
+                            reservaViewModel.confirmarReserva { id -> irAReservaActiva(id, false) }
                         },
                         onPagoExitoso = {
-                            navController.popBackStack()
+                            estadoReserva.reservaId?.let { id -> irAReservaActiva(id, true) }
                         }
                     )
                 } else {
@@ -325,6 +369,72 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                         onContinuar = reservaViewModel::continuarAlPago
                     )
                 }
+            }
+
+            // Ruta de Reserva Activa / Cronómetro de llegada (F-11)
+            composable(
+                route = AppScreens.RESERVA_ACTIVA_SCREEN,
+                enterTransition = { slideInHorizontally(initialOffsetX = { it }) },
+                exitTransition = { slideOutHorizontally(targetOffsetX = { -it }) },
+                popEnterTransition = { slideInHorizontally(initialOffsetX = { -it }) },
+                popExitTransition = { slideOutHorizontally(targetOffsetX = { it }) }
+            ) {
+                val activaViewModel: ReservaActivaViewModel = koinViewModel()
+                val estadoActiva by activaViewModel.uiState.collectAsState()
+
+                LaunchedEffect(Unit) {
+                    val entradaMapa = runCatching {
+                        navController.getBackStackEntry(AppScreens.MAPA_SCREEN)
+                    }.getOrNull()
+                    val datos = entradaMapa?.savedStateHandle?.remove<ArrayList<String>>("reserva_activa_obj")
+                    if (datos != null && datos.size >= 12) {
+                        activaViewModel.iniciarConDatos(
+                            ReservaActiva(
+                                id = datos[0],
+                                parqueaderoNombre = datos[1],
+                                parqueaderoDireccion = datos[2],
+                                latitud = datos[3].toDoubleOrNull(),
+                                longitud = datos[4].toDoubleOrNull(),
+                                tipoVehiculo = datos[5].ifBlank { null },
+                                placa = datos[6].ifBlank { null },
+                                confirmada = datos[11].toBoolean(),
+                                venceEn = runCatching { Instant.parse(datos[7]) }.getOrNull(),
+                                creadaEn = Instant.now(),
+                                duracionHoras = datos[8].toIntOrNull(),
+                                tarifaHora = datos[9].toDoubleOrNull(),
+                                montoPagado = datos[10].toDoubleOrNull(),
+                                pagadoOnline = datos[11].toBoolean(),
+                            )
+                        )
+                    } else {
+                        activaViewModel.cargarDesdeServidor()
+                    }
+                }
+
+                LaunchedEffect(estadoActiva.reservaCancelada) {
+                    if (estadoActiva.reservaCancelada) {
+                        Toast.makeText(contexto, "Reserva cancelada", Toast.LENGTH_SHORT).show()
+                        navController.popBackStack()
+                    }
+                }
+
+                ReservaActivaScreen(
+                    estado = estadoActiva,
+                    onVolver = { navController.popBackStack() },
+                    onNavegarClick = { reserva ->
+                        val lat = reserva.latitud
+                        val lng = reserva.longitud
+                        if (lat != null && lng != null) {
+                            abrirNavegacion(contexto, Coordenada(lat, lng), reserva.parqueaderoNombre)
+                        } else {
+                            Toast.makeText(contexto, "Ubicación del parqueadero no disponible", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onAbrirCancelar = activaViewModel::abrirDialogoCancelar,
+                    onCerrarCancelar = activaViewModel::cerrarDialogoCancelar,
+                    onConfirmarCancelar = activaViewModel::confirmarCancelacion,
+                    onReintentar = { activaViewModel.cargarDesdeServidor() }
+                )
             }
 
             // Ruta de Calificación (aparece al terminar el pago de una estancia finalizada)

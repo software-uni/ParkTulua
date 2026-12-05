@@ -39,6 +39,7 @@ import com.univalle.parqueaderoapp.ui.pagos.PagoViewModel
 import com.univalle.parqueaderoapp.ui.perfil.screen.PerfilViewModel
 import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaViewModel
 import com.univalle.parqueaderoapp.ui.vehiculo.screen.AgregarVehiculoViewModel
+import com.univalle.parqueaderoapp.ui.reserva.activa.ReservaActivaViewModel
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
@@ -114,4 +115,5 @@ val appModule = module {
     viewModel { InvitadoOfertasReservasViewModel(get()) }
     viewModel { CuentaReservasViewModel(get()) }
     viewModel { PagoViewModel(get(), get(), get()) }
+    viewModel { ReservaActivaViewModel(get()) }
 }
