@@ -15,4 +15,6 @@ interface ReservaRepository {
         duracionEstimadaMin: Int,
         minutosParaLlegar: Int
     ): Result<ReservaResponse>
+
+    suspend fun obtenerEstado(reservaId: String): Result<String>
 }

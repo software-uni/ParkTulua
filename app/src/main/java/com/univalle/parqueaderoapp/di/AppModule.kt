@@ -32,6 +32,12 @@ import com.univalle.parqueaderoapp.data.reserva.ReservaRepository
 import com.univalle.parqueaderoapp.data.reserva.SupabaseReservaRepository
 import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaViewModel
 
+import com.univalle.parqueaderoapp.data.pago.PagoRepositoryImpl
+import com.univalle.parqueaderoapp.domain.pago.CrearIntencionPagoUseCase
+import com.univalle.parqueaderoapp.domain.pago.EsperarConfirmacionPagoUseCase
+import com.univalle.parqueaderoapp.domain.pago.PagoRepository
+import com.univalle.parqueaderoapp.ui.pagos.PagoViewModel
+
 val appModule = module {
 
     // --- Instancias de Red / Servicios ---
@@ -50,6 +56,7 @@ val appModule = module {
     single<VehiculoRepository> { SupabaseVehiculoRepository(get(), get(), get()) }
     single<ReservaRepository> { SupabaseReservaRepository(get(), get(), get()) }
     single<CalificacionRepository> { SupabaseCalificacionRepository(get(), get()) }
+    single<PagoRepository> { PagoRepositoryImpl(cliente = get(), auth = get(), reservaRepository = get()) }
     single<UsuarioRepository> {
         SupabaseUsuarioRepository(
             auth = get(),
@@ -61,12 +68,15 @@ val appModule = module {
     single<ParqueaderoRepository> { SupabaseParqueaderoRepository(get(), get(), get()) }
     single<PreferenciasUbicacionRepository> { SharedPreferencesUbicacionRepository(androidContext()) }
     factory { CalcularParqueaderosCercanosUseCase() }
+    factory { CrearIntencionPagoUseCase(get()) }
+    factory { EsperarConfirmacionPagoUseCase(get()) }
 
     // --- ViewModels ---
     viewModel { AuthViewModel(get(), get(), get()) }
     viewModel { PerfilViewModel(get(), get(), get()) }
     viewModel { AgregarVehiculoViewModel(get()) }
-    viewModel { ReservaViewModel(get()) }
+    viewModel { ReservaViewModel(get(), get()) }
+    viewModel { PagoViewModel(get(), get(), get()) }
     viewModel { (estanciaId: String, parqueadero: String, servicio: String) ->
         CalificacionViewModel(get(), estanciaId, parqueadero, servicio) }
     viewModel { MapaViewModel(get(), get(), get(), get()) }

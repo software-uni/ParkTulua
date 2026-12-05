@@ -41,9 +41,11 @@ android {
 
         val supabaseUrl = localProperties.getProperty("SUPABASE_URL") ?:""
         val supabaseAnonKey = localProperties.getProperty("SUPABASE_ANON_KEY") ?: ""
+        val stripePublishableKey = localProperties.getProperty("STRIPE_PUBLISHABLE_KEY") ?: ""
 
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
+        buildConfigField("String", "STRIPE_PUBLISHABLE_KEY", "\"$stripePublishableKey\"")
     }
 
     buildTypes {
@@ -121,6 +123,9 @@ dependencies {
 
     // Koin para Inyección de Dependencias en Jetpack Compose
     implementation("io.insert-koin:koin-androidx-compose:3.5.6")
+
+    // Pagos: Stripe (hoja de pago prediseñada)
+    implementation("com.stripe:stripe-android:23.26.0")
 
     // Libreria principal MapLibre Compose
     implementation(libs.maplibre.compose)

@@ -50,6 +50,8 @@ import com.univalle.parqueaderoapp.ui.mapa.DetalleParqueaderoScreen
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.univalle.parqueaderoapp.ui.pagos.PagoRoute
+import com.univalle.parqueaderoapp.ui.pagos.PagoViewModel
 import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaScreen
 import com.univalle.parqueaderoapp.ui.reserva.screen.ReservaViewModel
 
@@ -254,13 +256,28 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                 }
 
                 if (estadoReserva.paso == 2) {
-                    PantallaProvisional("Paso 2: pago")
+                    val pagoViewModel: PagoViewModel = koinViewModel(viewModelStoreOwner = entradaActual)
+                    PagoRoute(
+                        estadoReserva = estadoReserva,
+                        pagoViewModel = pagoViewModel,
+                        onVolver = { reservaViewModel.volverAlPaso1() },
+                        onPagarConTarjeta = {
+                            reservaViewModel.confirmarReserva { id -> pagoViewModel.iniciarPago(id) }
+                        },
+                        onPagarEnParqueadero = {
+                            reservaViewModel.confirmarReserva { navController.popBackStack() } // provisional, ver abajo
+                        },
+                        onPagoExitoso = {
+                            navController.popBackStack()
+                        }
+                    )
                 } else {
                     ReservaScreen(
                         estado = estadoReserva,
                         onVolver = { navController.popBackStack() },
                         onTipoSeleccionado = reservaViewModel::onTipoSeleccionado,
                         onPlacaChange = reservaViewModel::onPlacaChange,
+                        onVehiculoSeleccionado = reservaViewModel::onVehiculoSeleccionado,
                         onTiempoLlegadaSeleccionado = reservaViewModel::seleccionarTiempoLlegada,
                         onAumentarDuracion = reservaViewModel::aumentarDuracion,
                         onDisminuirDuracion = reservaViewModel::disminuirDuracion,

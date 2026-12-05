@@ -45,6 +45,7 @@ import co.parktulua.core.designsystem.Primario
 import co.parktulua.core.designsystem.PrimarioClaro
 import co.parktulua.core.designsystem.PrimarioOscuro
 import com.univalle.parqueaderoapp.core.util.FormatoUtils
+import com.univalle.parqueaderoapp.ui.reserva.components.ListaVehiculosGuardados
 import com.univalle.parqueaderoapp.ui.reserva.components.SelectorDuracion
 import com.univalle.parqueaderoapp.ui.reserva.components.SelectorTiempoLlegada
 import com.univalle.parqueaderoapp.ui.vehiculo.components.PlacaInputBoxes
@@ -57,6 +58,7 @@ fun ReservaScreen(
     onVolver: () -> Unit,
     onTipoSeleccionado: (TipoVehiculo) -> Unit,
     onPlacaChange: (String) -> Unit,
+    onVehiculoSeleccionado: (String) -> Unit,
     onTiempoLlegadaSeleccionado: (Int) -> Unit,
     onAumentarDuracion: () -> Unit,
     onDisminuirDuracion: () -> Unit,
@@ -82,7 +84,8 @@ fun ReservaScreen(
             SeccionVehiculo(
                 estado = estado,
                 onTipoSeleccionado = onTipoSeleccionado,
-                onPlacaChange = onPlacaChange
+                onPlacaChange = onPlacaChange,
+                onVehiculoSeleccionado = onVehiculoSeleccionado
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -126,7 +129,12 @@ fun ReservaScreen(
 }
 
 @Composable
-private fun EncabezadoReserva(onVolver: () -> Unit) {
+internal fun EncabezadoReserva(
+    onVolver: () -> Unit,
+    titulo: String = "Reservar cupo",
+    subtitulo: String = "Paso 1 de 2 · Tus datos",
+    pasoActual: Int = 1
+) {
     val forma = RoundedCornerShape(14.dp)
     Column(
         modifier = Modifier
@@ -156,19 +164,19 @@ private fun EncabezadoReserva(onVolver: () -> Unit) {
             }
             Column {
                 Text(
-                    text = "Reservar cupo",
+                    text = titulo,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
                     color = PrimarioOscuro
                 )
                 Text(
-                    text = "Paso 1 de 2 · Tus datos",
+                    text = subtitulo,
                     fontSize = 13.sp,
                     color = Neutro600
                 )
             }
         }
-        // Barra de progreso: paso 1 de 2
+        // Barra de progreso: paso 1 o 2
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(
                 Modifier
@@ -182,14 +190,14 @@ private fun EncabezadoReserva(onVolver: () -> Unit) {
                     .weight(1f)
                     .height(4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(PrimarioClaro)
+                    .background(if (pasoActual >= 2) Primario else PrimarioClaro)
             )
         }
     }
 }
 
 @Composable
-private fun TarjetaParqueadero(estado: ReservaUiState) {
+internal fun TarjetaParqueadero(estado: ReservaUiState) {
     val forma = RoundedCornerShape(16.dp)
     // Con tipo elegido mostramos su tarifa; si no, la tarifa "desde".
     val tarifa = estado.tarifaPorHora ?: estado.tarifaDesde
@@ -249,7 +257,8 @@ private fun TarjetaParqueadero(estado: ReservaUiState) {
 private fun SeccionVehiculo(
     estado: ReservaUiState,
     onTipoSeleccionado: (TipoVehiculo) -> Unit,
-    onPlacaChange: (String) -> Unit
+    onPlacaChange: (String) -> Unit,
+    onVehiculoSeleccionado: (String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (estado.esInvitado) {
@@ -285,19 +294,33 @@ private fun SeccionVehiculo(
                 )
             }
         } else {
-            // Con cuenta: aquí irá la lista de vehículos guardados (siguiente paso).
-            EtiquetaCampo("Vehículo")
-            Text(
-                text = "Aquí elegirás uno de tus vehículos guardados.",
-                fontSize = 13.sp,
-                color = Neutro600
-            )
+            EtiquetaCampo("Tu vehículo")
+            when {
+                estado.cargandoVehiculos -> {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                }
+                estado.vehiculosGuardados.isEmpty() -> {
+                    Text(
+                        text = "Aún no tienes vehículos guardados. Agrégalos desde tu perfil.",
+                        fontSize = 13.sp,
+                        color = Neutro600
+                    )
+                }
+                else -> {
+                    ListaVehiculosGuardados(
+                        vehiculos = estado.vehiculosGuardados,
+                        vehiculoSeleccionadoId = estado.vehiculoId,
+                        admite = estado::admite,
+                        onSeleccionar = onVehiculoSeleccionado
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun ResumenCosto(estado: ReservaUiState) {
+internal fun ResumenCosto(estado: ReservaUiState) {
     val forma = RoundedCornerShape(16.dp)
     val horas = estado.duracionEstimadaHoras
     val textoHoras = if (horas == 1) "1 hora" else "$horas horas"
@@ -333,13 +356,17 @@ private fun ResumenCosto(estado: ReservaUiState) {
                 )
             }
             Text(
-                text = "$textoHoras × ${FormatoUtils.tarifa(tarifa)}",
+                text = "$textoHoras · ${FormatoUtils.tarifa(tarifa)}",
                 fontSize = 12.sp,
                 color = Neutro600
             )
         } else {
             Text(
-                text = "Elige un tipo de vehículo para ver el valor estimado.",
+                text = if (estado.esInvitado) {
+                    "Elige un tipo de vehículo para ver el valor estimado."
+                } else {
+                    "Elige uno de tus vehículos para ver el valor estimado."
+                },
                 fontSize = 13.sp,
                 color = Neutro600
             )

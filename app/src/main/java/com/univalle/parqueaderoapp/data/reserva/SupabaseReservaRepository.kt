@@ -53,6 +53,37 @@ class SupabaseReservaRepository(
         return llamarRpc(SupabaseConfig.URL_CREAR_RESERVA_INVITADA, cuerpo)
     }
 
+    override suspend fun obtenerEstado(reservaId: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            val usuario = auth.currentUser
+                ?: return@withContext Result.failure(IllegalStateException("No hay sesion activa"))
+            try {
+                val token = usuario.getIdToken(false).await().token
+                val url = "${SupabaseConfig.REST_URL}/reserva?id=eq.$reservaId&select=estado"
+                val peticion = Request.Builder()
+                    .url(url)
+                    .header("apikey", SupabaseConfig.ANON_KEY)
+                    .header("Authorization", "Bearer $token")
+                    .get()
+                    .build()
+
+                cliente.newCall(peticion).execute().use { respuesta ->
+                    val texto = respuesta.body?.string().orEmpty()
+                    if (!respuesta.isSuccessful) {
+                        return@withContext Result.failure(IOException("Error ${respuesta.code}"))
+                    }
+                    val jsonArray = org.json.JSONArray(texto)
+                    if (jsonArray.length() == 0) return@withContext Result.failure(IOException("Reserva no encontrada"))
+                    val estado = jsonArray.getJSONObject(0).optString("estado", "")
+                    Result.success(estado)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
     private suspend fun llamarRpc(url: String, cuerpoJson: String): Result<ReservaResponse> =
         withContext(Dispatchers.IO) {
             val usuario = auth.currentUser
