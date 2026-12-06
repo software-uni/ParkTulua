@@ -315,7 +315,15 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                         pagoViewModel = pagoViewModel,
                         onVolver = { reservaViewModel.volverAlPaso1() },
                         onPagarConTarjeta = {
-                            reservaViewModel.confirmarReserva { id -> pagoViewModel.iniciarPago(id) }
+                            reservaViewModel.confirmarReserva(
+                                alConfirmarSinPago = {
+                                    navController.navigate(AppScreens.RESERVAS_SCREEN) {
+                                        popUpTo(AppScreens.MAPA_SCREEN) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            ) { id -> pagoViewModel.iniciarPago(id) }
                         },
                         onPagarEnParqueadero = {
                             reservaViewModel.confirmarReserva { navController.popBackStack() } // provisional, ver abajo
@@ -334,6 +342,7 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                         onTiempoLlegadaSeleccionado = reservaViewModel::seleccionarTiempoLlegada,
                         onAumentarDuracion = reservaViewModel::aumentarDuracion,
                         onDisminuirDuracion = reservaViewModel::disminuirDuracion,
+                        onUsarHoraGratisChange = reservaViewModel::onUsarHoraGratis,
                         onContinuar = reservaViewModel::continuarAlPago
                     )
                 }

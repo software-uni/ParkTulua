@@ -1,6 +1,9 @@
 package com.univalle.parqueaderoapp.ui.reserva.screen
 
 import androidx.lifecycle.ViewModel
+import android.util.Log
+import com.univalle.parqueaderoapp.data.fidelizacion.SellosParqueadero
+import com.univalle.parqueaderoapp.data.fidelizacion.SellosRepository
 import com.univalle.parqueaderoapp.data.reserva.ReservaRepository
 import com.univalle.parqueaderoapp.domain.model.ReglasPlaca
 import com.univalle.parqueaderoapp.ui.vehiculo.screen.TipoVehiculo
@@ -45,6 +48,10 @@ data class ReservaUiState(
     val minutosParaLlegar: Int = 15,
     val duracionEstimadaHoras: Int = 2,
 
+    // Hora gratis por sellos (solo con cuenta; el servidor decide)
+    val sellos: SellosParqueadero? = null,
+    val usarHoraGratis: Boolean = false,
+
     // Lo que nos devuelve Supabase al crear la reserva
     val reservaId: String? = null,
     val venceEn: String? = null,
@@ -77,8 +84,17 @@ data class ReservaUiState(
     val tarifaPorHora: Double?
         get() = disponibilidadDelTipo?.tarifaHora
 
+    val horaGratisDisponible: Boolean
+        get() = !esInvitado && sellos?.recompensaDisponible == true
+
+    /** Igual que el servidor: min(horas de recompensa, horas estimadas). */
+    val horasGratisAplicadas: Int
+        get() = if (usarHoraGratis && horaGratisDisponible) {
+            minOf(sellos?.horasRecompensa ?: 0, duracionEstimadaHoras)
+        } else 0
+
     val totalEstimado: Double?
-        get() = tarifaPorHora?.let { it * duracionEstimadaHoras }
+        get() = tarifaPorHora?.let { it * (duracionEstimadaHoras - horasGratisAplicadas) }
 
     val mostrarPlaca: Boolean
         get() = esInvitado && tipo?.requierePlaca == true
@@ -92,7 +108,8 @@ data class ReservaUiState(
 }
 class ReservaViewModel(
     private val reservaRepository: ReservaRepository,
-    private val vehiculoRepository: VehiculoRepository
+    private val vehiculoRepository: VehiculoRepository,
+    private val sellosRepository: SellosRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ReservaUiState())
     val uiState: StateFlow<ReservaUiState> = _uiState.asStateFlow()
@@ -155,8 +172,23 @@ class ReservaViewModel(
                 esInvitado = esInvitado
             )
         }
-        if (!esInvitado) cargarVehiculos()
+        if (!esInvitado) {
+            cargarVehiculos()
+            cargarSellos(parqueadero.id)
+        }
     }
+    private fun cargarSellos(parqueaderoId: String) {
+        viewModelScope.launch {
+            sellosRepository.obtenerSellosDe(parqueaderoId)
+                .onSuccess { s -> _uiState.update { it.copy(sellos = s) } }
+                .onFailure { Log.w("Reserva", "Sellos no cargados: ${it.message}") }
+        }
+    }
+
+    fun onUsarHoraGratis(usar: Boolean) {
+        _uiState.update { it.copy(usarHoraGratis = usar) }
+    }
+
     private fun cargarVehiculos() {
         viewModelScope.launch {
             _uiState.update { it.copy(cargandoVehiculos = true) }
@@ -182,7 +214,7 @@ class ReservaViewModel(
 
     // --- Confirmar ---
 
-    fun confirmarReserva(alCrearse: (String) -> Unit) {
+    fun confirmarReserva(alConfirmarSinPago: ((String) -> Unit)? = null, alCrearse: (String) -> Unit) {
         val estado = _uiState.value
 
         // Reintento (por ejemplo, canceló Stripe): reutiliza la reserva ya creada
@@ -212,7 +244,8 @@ class ReservaViewModel(
                     parqueaderoId = estado.parqueaderoId,
                     vehiculoId = checkNotNull(vehiculoId),
                     duracionEstimadaMin = minutosEstancia,
-                    minutosParaLlegar = estado.minutosParaLlegar
+                    minutosParaLlegar = estado.minutosParaLlegar,
+                    usarHoraGratis = estado.horasGratisAplicadas > 0
                 )
             }
 
@@ -226,7 +259,11 @@ class ReservaViewModel(
                             codigoQr = respuesta.qr
                         )
                     }
-                    alCrearse(respuesta.reservaId)
+                    if (respuesta.estado == "confirmada" && alConfirmarSinPago != null) {
+                        alConfirmarSinPago(respuesta.reservaId)
+                    } else {
+                        alCrearse(respuesta.reservaId)
+                    }
                 }
                 .onFailure { e ->
                     _uiState.update {

@@ -62,6 +62,7 @@ fun ReservaScreen(
     onTiempoLlegadaSeleccionado: (Int) -> Unit,
     onAumentarDuracion: () -> Unit,
     onDisminuirDuracion: () -> Unit,
+    onUsarHoraGratisChange: (Boolean) -> Unit,
     onContinuar: () -> Unit
 ) {
     Column(
@@ -108,7 +109,7 @@ fun ReservaScreen(
                 onAumentar = onAumentarDuracion
             )
 
-            ResumenCosto(estado)
+            ResumenCosto(estado, onUsarHoraGratisChange)
 
             if (estado.errorMensaje != null) {
                 Text(
@@ -320,7 +321,10 @@ private fun SeccionVehiculo(
 }
 
 @Composable
-internal fun ResumenCosto(estado: ReservaUiState) {
+internal fun ResumenCosto(
+    estado: ReservaUiState,
+    onUsarHoraGratisChange: ((Boolean) -> Unit)? = null
+) {
     val forma = RoundedCornerShape(16.dp)
     val horas = estado.duracionEstimadaHoras
     val textoHoras = if (horas == 1) "1 hora" else "$horas horas"
@@ -360,6 +364,15 @@ internal fun ResumenCosto(estado: ReservaUiState) {
                 fontSize = 12.sp,
                 color = Neutro600
             )
+            if (estado.horasGratisAplicadas > 0) {
+                Text(
+                    text = androidx.compose.ui.res.stringResource(
+                        com.univalle.parqueaderoapp.R.string.reserva_hora_gratis_descuento
+                    ) + ": -" + FormatoUtils.tarifa(tarifa * estado.horasGratisAplicadas),
+                    fontSize = 12.sp,
+                    color = Neutro600
+                )
+            }
         } else {
             Text(
                 text = if (estado.esInvitado) {
@@ -370,6 +383,40 @@ internal fun ResumenCosto(estado: ReservaUiState) {
                 fontSize = 13.sp,
                 color = Neutro600
             )
+        }
+        if (onUsarHoraGratisChange != null && estado.horaGratisDisponible) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = androidx.compose.ui.res.stringResource(
+                            com.univalle.parqueaderoapp.R.string.reserva_hora_gratis_titulo
+                        ),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Neutro900
+                    )
+                    Text(
+                        text = androidx.compose.ui.res.stringResource(
+                            com.univalle.parqueaderoapp.R.string.reserva_hora_gratis_detalle
+                        ),
+                        fontSize = 12.sp,
+                        color = Neutro600
+                    )
+                }
+                androidx.compose.material3.Switch(
+                    checked = estado.usarHoraGratis,
+                    onCheckedChange = onUsarHoraGratisChange
+                )
+            }
         }
     }
 }

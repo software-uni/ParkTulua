@@ -117,7 +117,7 @@ val appModule = module {
     viewModel { AuthViewModel(get(), get(), get()) }
     viewModel { PerfilViewModel(get(), get(), get()) }
     viewModel { AgregarVehiculoViewModel(get()) }
-    viewModel { ReservaViewModel(get(), get()) }
+    viewModel { ReservaViewModel(get(), get(), get()) }
     viewModel { (estanciaId: String, parqueadero: String, servicio: String) ->
         CalificacionViewModel(get(), estanciaId, parqueadero, servicio)
     }
