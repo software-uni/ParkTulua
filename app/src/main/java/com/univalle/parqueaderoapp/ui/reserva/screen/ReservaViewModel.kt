@@ -230,49 +230,53 @@ class ReservaViewModel(
 
         viewModelScope.launch {
             _uiState.update { it.copy(estaCargando = true, errorMensaje = null) }
+            try {
+                val resultado = if (estado.esInvitado) {
+                    reservaRepository.crearReservaInvitada(
+                        parqueaderoId = estado.parqueaderoId,
+                        tipoCodigo = checkNotNull(tipo).codigo,
+                        placa = estado.placa.takeIf { tipo.requierePlaca },
+                        duracionEstimadaMin = minutosEstancia,
+                        minutosParaLlegar = estado.minutosParaLlegar
+                    )
+                } else {
+                    reservaRepository.crearReserva(
+                        parqueaderoId = estado.parqueaderoId,
+                        vehiculoId = checkNotNull(vehiculoId),
+                        duracionEstimadaMin = minutosEstancia,
+                        minutosParaLlegar = estado.minutosParaLlegar,
+                        usarHoraGratis = estado.horasGratisAplicadas > 0
+                    )
+                }
 
-            val resultado = if (estado.esInvitado) {
-                reservaRepository.crearReservaInvitada(
-                    parqueaderoId = estado.parqueaderoId,
-                    tipoCodigo = checkNotNull(tipo).codigo,
-                    placa = estado.placa.takeIf { tipo.requierePlaca },
-                    duracionEstimadaMin = minutosEstancia,
-                    minutosParaLlegar = estado.minutosParaLlegar
-                )
-            } else {
-                reservaRepository.crearReserva(
-                    parqueaderoId = estado.parqueaderoId,
-                    vehiculoId = checkNotNull(vehiculoId),
-                    duracionEstimadaMin = minutosEstancia,
-                    minutosParaLlegar = estado.minutosParaLlegar,
-                    usarHoraGratis = estado.horasGratisAplicadas > 0
-                )
+                resultado
+                    .onSuccess { respuesta ->
+                        _uiState.update {
+                            it.copy(
+                                estaCargando = false,
+                                reservaId = respuesta.reservaId,
+                                venceEn = respuesta.venceEn,
+                                codigoQr = respuesta.qr
+                            )
+                        }
+                        // Si la hora gratis cubre todo, la reserva ya viene confirmada y no hay pago.
+                        if (respuesta.estado == "confirmada" && alConfirmarSinPago != null) {
+                            alConfirmarSinPago(respuesta.reservaId)
+                        } else {
+                            alCrearse(respuesta.reservaId)
+                        }
+                    }
+                    .onFailure { e ->
+                        _uiState.update {
+                            it.copy(
+                                estaCargando = false,
+                                errorMensaje = e.message ?: "No se pudo crear la reserva"
+                            )
+                        }
+                    }
+            } finally {
+                _uiState.update { it.copy(estaCargando = false) }
             }
-
-            resultado
-                .onSuccess { respuesta ->
-                    _uiState.update {
-                        it.copy(
-                            estaCargando = false,
-                            reservaId = respuesta.reservaId,
-                            venceEn = respuesta.venceEn,
-                            codigoQr = respuesta.qr
-                        )
-                    }
-                    if (respuesta.estado == "confirmada" && alConfirmarSinPago != null) {
-                        alConfirmarSinPago(respuesta.reservaId)
-                    } else {
-                        alCrearse(respuesta.reservaId)
-                    }
-                }
-                .onFailure { e ->
-                    _uiState.update {
-                        it.copy(
-                            estaCargando = false,
-                            errorMensaje = e.message ?: "No se pudo crear la reserva"
-                        )
-                    }
-                }
         }
     }
 }

@@ -1,14 +1,21 @@
 package com.univalle.parqueaderoapp.data.reserva
 
+import java.time.Instant
 /** Reserva vigente (pendiente o confirmada) de quien tiene la sesión abierta. */
 data class ReservaActiva(
     val id: String,
     val parqueaderoNombre: String,
-    /** Ej. «Automóvil». null si el tipo no se pudo leer. */
+    val parqueaderoDireccion: String = "",
+    val latitud: Double? = null,
+    val longitud: Double? = null,
     val tipoVehiculo: String?,
-    /** null si el tipo de vehículo no requiere placa. */
     val placa: String?,
     val confirmada: Boolean,
-    /** Código manual de ingreso. null si todavía no se pudo obtener. */
+    val venceEn: Instant? = null,
+    val creadaEn: Instant? = null,
+    val duracionHoras: Int? = null,
+    val tarifaHora: Double? = null,
+    val montoPagado: Double? = null,
+    val pagadoOnline: Boolean = false,
     val codigoIngreso: String? = null,
 )
