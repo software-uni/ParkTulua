@@ -32,7 +32,8 @@ import com.univalle.parqueaderoapp.ui.calificacion.screen.Valoracion
 fun CarasValoracion(
     seleccion: Valoracion?,
     onClick: (Valoracion) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     val forma = RoundedCornerShape(20.dp)
     Row(
@@ -53,6 +54,7 @@ fun CarasValoracion(
                     .then(if (elegida) Modifier.border(2.dp, Primario, forma) else Modifier)
                     .selectable(
                         selected = elegida,
+                        enabled = enabled,
                         role = Role.RadioButton,
                         onClick = { onClick(valoracion) }
                     )

@@ -1,6 +1,8 @@
 package com.univalle.parqueaderoapp.data.calificacion
 
+import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
 import com.univalle.parqueaderoapp.data.supabase.SupabaseConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -10,7 +12,9 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import org.json.JSONObject
+import java.io.IOException
 
 class SupabaseCalificacionRepository(
     private val auth: FirebaseAuth,
@@ -22,42 +26,54 @@ class SupabaseCalificacionRepository(
         valoracion: Int,
         comentario: String?
     ): Result<Unit> = withContext(Dispatchers.IO) {
-        // 1. ¿Hay sesión?
         val usuario = auth.currentUser
             ?: return@withContext Result.failure(IllegalStateException("No hay sesion activa"))
 
         try {
-            // 2. Token de Firebase, que Supabase usa para saber quién llama
-            val token = usuario.getIdToken(false).await().token
-
-            // 3. Cuerpo de la función de base de datos (RPC)
-            val cuerpo = JSONObject()
+            val cuerpoJson = JSONObject()
                 .put("p_estancia_id", estanciaId)
                 .put("p_valoracion", valoracion)
                 .put("p_comentario", comentario ?: JSONObject.NULL)
                 .toString()
-                .toRequestBody("application/json".toMediaType())
 
-            // 4. Petición
-            val peticion = Request.Builder()
-                .url(SupabaseConfig.URL_REGISTRAR_CALIFICACION)
-                .header("apikey", SupabaseConfig.ANON_KEY)
-                .header("Authorization", "Bearer $token")
-                .post(cuerpo)
-                .build()
+            var respuesta = ejecutar(usuario, cuerpoJson, forzarRefresco = false)
+            if (respuesta.code == 401) {
+                // Token vencido: Supabase rechazó la petición antes de ejecutarla,
+                // así que repetirla una vez es seguro.
+                respuesta.close()
+                respuesta = ejecutar(usuario, cuerpoJson, forzarRefresco = true)
+            }
 
-            cliente.newCall(peticion).execute().use { respuesta ->
-                if (respuesta.isSuccessful) {
+            respuesta.use {
+                if (it.isSuccessful) {
                     Result.success(Unit)
                 } else {
-                    Result.failure(traducirError(respuesta.body?.string().orEmpty()))
+                    Result.failure(traducirError(it.body?.string().orEmpty()))
                 }
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: FirebaseNetworkException) {
+            Result.failure(IOException(e))
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    private suspend fun ejecutar(
+        usuario: FirebaseUser,
+        cuerpoJson: String,
+        forzarRefresco: Boolean
+    ): Response {
+        val token = usuario.getIdToken(forzarRefresco).await().token
+            ?: throw IllegalStateException("Sin token")
+        val peticion = Request.Builder()
+            .url(SupabaseConfig.URL_REGISTRAR_CALIFICACION)
+            .header("apikey", SupabaseConfig.ANON_KEY)
+            .header("Authorization", "Bearer $token")
+            .post(cuerpoJson.toRequestBody("application/json".toMediaType()))
+            .build()
+        return cliente.newCall(peticion).execute()
     }
 
     /** Convierte el código de error de Postgres en un error que la pantalla entiende. */

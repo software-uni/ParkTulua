@@ -23,7 +23,8 @@ fun ChipMotivo(
     texto: String,
     seleccionado: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     Text(
         text = texto,
@@ -34,6 +35,7 @@ fun ChipMotivo(
             .background(if (seleccionado) Primario else Neutro0)
             .toggleable(
                 value = seleccionado,
+                enabled = enabled,
                 role = Role.Checkbox,
                 onValueChange = { onClick() }
             )
