@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.NearMe
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -60,6 +62,7 @@ import co.parktulua.core.designsystem.PrimarioClaro
 import co.parktulua.core.designsystem.PrimarioOscuro
 import com.univalle.parqueaderoapp.data.reserva.ReservaActiva
 import com.univalle.parqueaderoapp.ui.reserva.components.CronometroReserva
+import com.univalle.parqueaderoapp.ui.theme.TextoBoton
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -498,28 +501,31 @@ private fun TarjetaResumenReserva(reserva: ReservaActiva) {
 
 @Composable
 private fun BannerAvisoLlegada(onClick: () -> Unit) {
-    Surface(
+    Button(
         onClick = onClick,
-        color = AcentoClaro,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Primario,
+            contentColor = Neutro0
+        ),
         shape = RoundedCornerShape(14.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(vertical = 4.dp)
         ) {
             Icon(
-                imageVector = Icons.Outlined.Lock,
+                imageVector = Icons.Rounded.CheckCircle,
                 contentDescription = null,
-                tint = Acento,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(20.dp)
             )
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Al llegar se activa tu código de retiro y el QR de entrada.",
-                color = Acento,
-                fontSize = 13.sp,
-                lineHeight = 18.sp
+                text = "Ya llegué al parqueadero",
+                style = TextoBoton
             )
         }
     }
