@@ -23,15 +23,16 @@ class SupabaseReservaRepository(
         parqueaderoId: String,
         vehiculoId: String,
         duracionEstimadaMin: Int,
-        minutosParaLlegar: Int
+        minutosParaLlegar: Int,
+        usarHoraGratis: Boolean
     ): Result<ReservaResponse> {
-        val cuerpo = JSONObject()
+        val json = JSONObject()
             .put("p_parqueadero_id", parqueaderoId)
             .put("p_vehiculo_id", vehiculoId)
             .put("p_duracion_estimada_min", duracionEstimadaMin)
             .put("p_minutos_para_llegar", minutosParaLlegar)
-            .toString()
-        return llamarRpc(SupabaseConfig.URL_CREAR_RESERVA, cuerpo)
+        if (usarHoraGratis) json.put("p_usar_hora_gratis", true)
+        return llamarRpc(SupabaseConfig.URL_CREAR_RESERVA, json.toString())
     }
 
     override suspend fun crearReservaInvitada(

@@ -5,7 +5,8 @@ interface ReservaRepository {
         parqueaderoId: String,
         vehiculoId: String,
         duracionEstimadaMin: Int,
-        minutosParaLlegar: Int
+        minutosParaLlegar: Int,
+        usarHoraGratis: Boolean = false
     ): Result<ReservaResponse>
 
     suspend fun crearReservaInvitada(

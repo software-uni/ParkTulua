@@ -111,7 +111,7 @@
     <string name="invitado_titulo">Ofertas y reservas</string>
     <string name="invitado_modo">Modo invitado</string>
     <string name="invitado_volver">Volver</string>
-    <string name="invitado_nota_ofertas">Como invitado puedes ver precios, pero las ofertas son solo para cuentas.</string>
+    <string name="invitado_nota_ofertas">Como invitado puedes ver precios y reservar, pero los sellos y la hora gratis son solo para cuentas.</string>
     <string name="invitado_tu_reserva">Tu reserva</string>
     <string name="invitado_reserva_confirmada">Confirmada</string>
     <string name="invitado_reserva_pendiente">Pendiente</string>
@@ -150,4 +150,7 @@
         <item quantity="one">Te falta %1$d sello para tu hora gratis</item>
         <item quantity="other">Te faltan %1$d sellos para tu hora gratis</item>
     </plurals>
+    <string name="reserva_hora_gratis_titulo">Usar mi hora gratis</string>
+    <string name="reserva_hora_gratis_detalle">Canjea tus sellos y se descuenta del total.</string>
+    <string name="reserva_hora_gratis_descuento">Hora gratis por tus sellos</string>
 </resources>
