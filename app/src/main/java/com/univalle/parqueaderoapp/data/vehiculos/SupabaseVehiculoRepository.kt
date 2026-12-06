@@ -29,53 +29,70 @@ class SupabaseVehiculoRepository(
         return llamarRpc(SupabaseConfig.URL_REGISTRAR_VEHICULO, cuerpo).map { }
     }
 
-    override suspend fun obtenerVehiculosUsuario(): Result<List<VehiculoEntity>> =  withContext(Dispatchers.IO) {
-            Log.d("Supabase", "1. Función llamada")
-            val usuario = auth.currentUser
-                ?: return@withContext Result.failure(IllegalStateException("No hay sesion activa"))
+    private suspend fun obtenerToken(forzarRefresco: Boolean = false): String? {
+        val usuario = auth.currentUser ?: return null
+        return try {
+            usuario.getIdToken(forzarRefresco).await().token
+        } catch (e: Exception) {
+            null
+        }
+    }
 
-            try {
-                val resultadoToken = usuario.getIdToken(false).await()
-                val token = resultadoToken.token
-                Log.d("Supabase", "role en el token = ${resultadoToken.claims["role"]}")
-                val url = "${SupabaseConfig.REST_URL}/usuario_vehiculo" +
-                        "?select=vehiculo(id,placa,tipo_vehiculo(nombre)),usuario!inner(firebase_uid)" +
-                        "&activo=eq.true" +
-                        "&usuario.firebase_uid=eq.${usuario.uid}"
+    override suspend fun obtenerVehiculosUsuario(): Result<List<VehiculoEntity>> = withContext(Dispatchers.IO) {
+        val usuario = auth.currentUser
+            ?: return@withContext Result.failure(IllegalStateException("No hay sesion activa"))
 
-                val peticion = Request.Builder()
+        try {
+            var token = obtenerToken(false)
+            val url = "${SupabaseConfig.REST_URL}/usuario_vehiculo" +
+                    "?select=vehiculo(id,placa,tipo_vehiculo(nombre)),usuario!inner(firebase_uid)" +
+                    "&activo=eq.true" +
+                    "&usuario.firebase_uid=eq.${usuario.uid}"
+
+            var peticion = Request.Builder()
+                .url(url)
+                .header("apikey", SupabaseConfig.ANON_KEY)
+                .header("Authorization", "Bearer $token")
+                .get()
+                .build()
+
+            var respuesta = cliente.newCall(peticion).execute()
+            if (respuesta.code == 401) {
+                respuesta.close()
+                token = obtenerToken(true)
+                peticion = Request.Builder()
                     .url(url)
                     .header("apikey", SupabaseConfig.ANON_KEY)
                     .header("Authorization", "Bearer $token")
                     .get()
                     .build()
-
-                cliente.newCall(peticion).execute().use { respuesta ->
-                    val cuerpo = respuesta.body?.string() ?: "[]"
-                    Log.d("Supabase", "code=${respuesta.code} body=$cuerpo")
-
-                    if (!respuesta.isSuccessful) {
-                        return@withContext Result.failure(IOException("Error ${respuesta.code}: $cuerpo"))
-                    }
-                    val tipoLista = object : TypeToken<List<UsuarioVehiculoDto>>() {}.type
-                    val filas: List<UsuarioVehiculoDto> = gson.fromJson(cuerpo, tipoLista)
-
-                    val vehiculos = filas.mapNotNull { fila ->
-                        val v = fila.vehiculo ?: return@mapNotNull null
-                        val id = v.id ?: return@mapNotNull null
-                        VehiculoEntity(
-                            id = id,
-                            placa = v.placa ?.takeIf { it.isNotBlank() },
-                            tipo = v.tipoVehiculo?.nombre ?: "Sin tipo"
-                        )
-                    }
-                    Result.success(vehiculos)
-                }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Result.failure(e)
+                respuesta = cliente.newCall(peticion).execute()
             }
+
+            respuesta.use { resp ->
+                val cuerpo = resp.body?.string() ?: "[]"
+                if (!resp.isSuccessful) {
+                    return@withContext Result.failure(IOException("Error ${resp.code}: $cuerpo"))
+                }
+                val tipoLista = object : TypeToken<List<UsuarioVehiculoDto>>() {}.type
+                val filas: List<UsuarioVehiculoDto> = gson.fromJson(cuerpo, tipoLista)
+
+                val vehiculos = filas.mapNotNull { fila ->
+                    val v = fila.vehiculo ?: return@mapNotNull null
+                    val id = v.id ?: return@mapNotNull null
+                    VehiculoEntity(
+                        id = id,
+                        placa = v.placa?.takeIf { it.isNotBlank() },
+                        tipo = v.tipoVehiculo?.nombre ?: "Sin tipo"
+                    )
+                }
+                Result.success(vehiculos)
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     override suspend fun suspenderVehiculo(vehiculoId: String): Result<Unit> {
@@ -83,43 +100,50 @@ class SupabaseVehiculoRepository(
         return llamarRpc(SupabaseConfig.URL_QUITAR_VEHICULO, cuerpo).map { }
     }
 
-    private suspend fun llamarRpc(url:String, cuerpoJson: String): Result<String> = withContext(Dispatchers.IO){
-        // 1 ¿hay session?
+    private suspend fun llamarRpc(url: String, cuerpoJson: String): Result<String> = withContext(Dispatchers.IO) {
         val usuario = auth.currentUser
             ?: return@withContext Result.failure(IllegalStateException("No hay sesion activa"))
         try {
-            // 2 token de firebase
-            val token = usuario.getIdToken(false).await().token
-
-            //3 cuerpo
+            var token = obtenerToken(false)
             val cuerpo = cuerpoJson.toRequestBody("application/json".toMediaType())
 
-            //4 peticion
-            val peticion = Request.Builder()
+            var peticion = Request.Builder()
                 .url(url)
                 .header("apikey", SupabaseConfig.ANON_KEY)
                 .header("Authorization", "Bearer $token")
                 .post(cuerpo)
                 .build()
-            cliente.newCall(peticion).execute().use { respuesta ->
-                val texto = respuesta.body?.string().orEmpty()
-                if (!respuesta.isSuccessful) {
+
+            var respuesta = cliente.newCall(peticion).execute()
+            if (respuesta.code == 401) {
+                respuesta.close()
+                token = obtenerToken(true)
+                peticion = Request.Builder()
+                    .url(url)
+                    .header("apikey", SupabaseConfig.ANON_KEY)
+                    .header("Authorization", "Bearer $token")
+                    .post(cuerpoJson.toRequestBody("application/json".toMediaType()))
+                    .build()
+                respuesta = cliente.newCall(peticion).execute()
+            }
+
+            respuesta.use { resp ->
+                val texto = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) {
                     val mensaje = if (texto.isNotBlank()) {
                         try {
-                            JSONObject(texto).optString("message", "Error ${respuesta.code}")
+                            JSONObject(texto).optString("message", "Error ${resp.code}")
                         } catch (e: Exception) {
-                            "Error ${respuesta.code}: $texto"
+                            "Error ${resp.code}: $texto"
                         }
-                    }
-                    else {
-                        "Error ${respuesta.code}: El servidor no devolvió detalles."
+                    } else {
+                        "Error ${resp.code}: El servidor no devolvió detalles."
                     }
                     return@withContext Result.failure(IOException(mensaje))
                 }
                 Result.success(texto)
             }
-        }
-        catch (e: kotlinx.coroutines.CancellationException) {
+        } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             Result.failure(e)

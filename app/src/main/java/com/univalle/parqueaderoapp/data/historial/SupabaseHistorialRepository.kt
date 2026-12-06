@@ -15,13 +15,22 @@ class SupabaseHistorialRepository(
     private val cliente: OkHttpClient
 ) : HistorialRepository {
 
+    private suspend fun obtenerToken(forzarRefresco: Boolean = false): String? {
+        val usuario = auth.currentUser ?: return null
+        return try {
+            usuario.getIdToken(forzarRefresco).await().token
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     override suspend fun obtenerPagina(pagina: Int, tamano: Int): Result<PaginaHistorial> =
         withContext(Dispatchers.IO) {
             val usuario = auth.currentUser
                 ?: return@withContext Result.failure(IllegalStateException("No hay sesion activa"))
 
             try {
-                val token = usuario.getIdToken(false).await().token
+                var token = obtenerToken(false)
 
                 val url = "${SupabaseConfig.REST_URL}/reserva".toHttpUrl().newBuilder()
                     .addQueryParameter("select", SELECCION)
@@ -30,18 +39,31 @@ class SupabaseHistorialRepository(
                     .addQueryParameter("offset", (pagina * tamano).toString())
                     .build()
 
-                val peticion = Request.Builder()
+                var peticion = Request.Builder()
                     .url(url)
                     .header("apikey", SupabaseConfig.ANON_KEY)
                     .header("Authorization", "Bearer $token")
                     .get()
                     .build()
 
-                cliente.newCall(peticion).execute().use { respuesta ->
-                    if (!respuesta.isSuccessful) {
+                var respuesta = cliente.newCall(peticion).execute()
+                if (respuesta.code == 401) {
+                    respuesta.close()
+                    token = obtenerToken(true)
+                    peticion = Request.Builder()
+                        .url(url)
+                        .header("apikey", SupabaseConfig.ANON_KEY)
+                        .header("Authorization", "Bearer $token")
+                        .get()
+                        .build()
+                    respuesta = cliente.newCall(peticion).execute()
+                }
+
+                respuesta.use { resp ->
+                    if (!resp.isSuccessful) {
                         Result.failure(HistorialError())
                     } else {
-                        val cuerpo = respuesta.body?.string().orEmpty()
+                        val cuerpo = resp.body?.string().orEmpty()
                         val hayMas = HistorialMapper.contarFilas(cuerpo) > tamano
                         val operaciones = HistorialMapper.aOperaciones(cuerpo).take(tamano)
                         Result.success(PaginaHistorial(operaciones, hayMas))
