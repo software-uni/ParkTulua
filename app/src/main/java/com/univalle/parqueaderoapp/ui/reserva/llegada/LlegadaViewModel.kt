@@ -38,14 +38,14 @@ class LlegadaViewModel(
         while (true) {
             refrescar()
             val actual = _estado.value
-            if (actual.codigoRetiro != null || actual.reservaNoVigente) return
+            if (actual.estanciaFinalizada || actual.reservaNoVigente) return
             if (actual.hayError) {
                 erroresConsecutivos++
                 if (erroresConsecutivos >= MAX_ERRORES_CONSECUTIVOS) return
             } else {
                 erroresConsecutivos = 0
             }
-            delay(INTERVALO_MS)
+            delay(if (actual.codigoRetiro != null) INTERVALO_ESTANCIA_MS else INTERVALO_MS)
         }
     }
 
@@ -68,6 +68,8 @@ class LlegadaViewModel(
                 placa = datos.placa,
                 pagado = datos.pagado,
                 horaEntrada = datos.horaEntrada,
+                estanciaId = datos.estanciaId,
+                estanciaFinalizada = datos.estanciaFinalizada,
                 reservaNoVigente = !vigente && datos.estanciaId == null,
             )
         }
@@ -81,7 +83,7 @@ class LlegadaViewModel(
 
         // Código de retiro: solo existe cuando ya hay estancia en curso.
         val estanciaId = datos.estanciaId
-        if (estanciaId != null && _estado.value.codigoRetiro == null) {
+        if (estanciaId != null && !datos.estanciaFinalizada && _estado.value.codigoRetiro == null) {
             repository.obtenerCodigoRetiro(estanciaId)
                 .onSuccess { codigo -> _estado.update { it.copy(codigoRetiro = codigo) } }
                 .onFailure { _estado.update { it.copy(hayError = true) } }
@@ -91,8 +93,10 @@ class LlegadaViewModel(
     companion object {
         /** Nombre del argumento en la ruta de navegación. */
         const val ARG_RESERVA_ID = "reservaId"
-        private const val INTERVALO_MS = 3_000L
+        private const val INTERVALO_MS = 2_000L
+        private const val INTERVALO_ESTANCIA_MS = 2_000L
         private const val MAX_ERRORES_CONSECUTIVOS = 5
         private val ESTADOS_VIGENTES = setOf("pendiente", "confirmada")
+
     }
 }

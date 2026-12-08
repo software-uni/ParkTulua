@@ -76,12 +76,20 @@ private const val DIGITOS_POR_DEFECTO = 6
 fun LlegadaQrRoute(
     viewModel: LlegadaViewModel,
     onVerReserva: () -> Unit,
+    onEstanciaFinalizada: (estanciaId: String, parqueadero: String) -> Unit,
 ) {
     val estado by viewModel.estado.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner, viewModel) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.sondear()
+        }
+    }
+    // Cuando el personal registra la salida, se pide calificar la estancia.
+    LaunchedEffect(estado.estanciaFinalizada, estado.estanciaId) {
+        val id = estado.estanciaId
+        if (estado.estanciaFinalizada && id != null) {
+            onEstanciaFinalizada(id, estado.parqueaderoNombre)
         }
     }
     LlegadaQrScreen(
