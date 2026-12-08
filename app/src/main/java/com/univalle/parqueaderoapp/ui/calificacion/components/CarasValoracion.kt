@@ -1,72 +1,76 @@
 package com.univalle.parqueaderoapp.ui.calificacion.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import co.parktulua.core.designsystem.Neutro0
-import co.parktulua.core.designsystem.Primario
-import co.parktulua.core.designsystem.PrimarioClaro
 import com.univalle.parqueaderoapp.ui.calificacion.screen.Valoracion
 
-/** Fila de las 4 caritas. Solo una puede estar elegida (como un grupo de botones de radio). */
 @Composable
 fun CarasValoracion(
-    seleccion: Valoracion?,
-    onClick: (Valoracion) -> Unit,
-    modifier: Modifier = Modifier
+    seleccionada: Valoracion?,
+    onSeleccion: (Valoracion) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
-    val forma = RoundedCornerShape(20.dp)
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Valoracion.entries.forEach { valoracion ->
-            val elegida = valoracion == seleccion
-            val descripcion = stringResource(valoracion.descripcion)
-            Box(
+            val activa = valoracion == seleccionada
+            val tinte by animateColorAsState(
+                targetValue = if (activa || seleccionada == null) valoracion.color
+                else valoracion.color.copy(alpha = 0.35f),
+                label = "tinteCara"
+            )
+            val fondo by animateColorAsState(
+                targetValue = if (activa) valoracion.color.copy(alpha = 0.15f) else Color.White,
+                label = "fondoCara"
+            )
+
+            Surface(
                 modifier = Modifier
                     .weight(1f)
-                    .height(84.dp)
-                    .clip(forma)
-                    .background(if (elegida) PrimarioClaro else Neutro0)
-                    .then(if (elegida) Modifier.border(2.dp, Primario, forma) else Modifier)
+                    .aspectRatio(1f)
                     .selectable(
-                        selected = elegida,
+                        selected = activa,
+                        enabled = enabled,
                         role = Role.RadioButton,
-                        onClick = { onClick(valoracion) }
-                    )
-                    .semantics { contentDescription = descripcion },
-                contentAlignment = Alignment.Center
+                        onClick = { onSeleccion(valoracion) }
+                    ),
+                shape = RoundedCornerShape(24.dp),
+                color = fondo,
+                border = if (activa) BorderStroke(2.dp, valoracion.color) else null
             ) {
-                Text(text = valoracion.emoji, fontSize = 36.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = valoracion.icono,
+                        contentDescription = stringResource(valoracion.descripcion),
+                        tint = tinte,
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
             }
         }
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun CarasValoracionPreview() {
-    CarasValoracion(seleccion = Valoracion.EXCELENTE, onClick = {})
 }

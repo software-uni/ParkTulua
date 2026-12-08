@@ -525,7 +525,20 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                 val llegadaViewModel: LlegadaViewModel = koinViewModel()
                 LlegadaQrRoute(
                     viewModel = llegadaViewModel,
-                    onVerReserva = { navController.popBackStack() }
+                    onVerReserva = { navController.popBackStack() },
+                    onEstanciaFinalizada = { estanciaId, parqueadero ->
+                        navController.navigate(
+                            AppScreens.rutaCalificacion(
+                                estanciaId,
+                                parqueadero
+                            )
+                        ) {
+                            // Saca "¡Llegaste!" y la reserva activa: la reserva ya se usó
+                            // y al terminar de calificar el usuario vuelve al mapa.
+                            popUpTo(AppScreens.MAPA_SCREEN) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
 

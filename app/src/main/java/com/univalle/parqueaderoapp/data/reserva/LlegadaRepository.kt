@@ -12,8 +12,11 @@ data class DatosLlegada(
     val pagado: Boolean,
     /** Solo existe después de que el personal del parqueadero escaneó el QR de entrada. */
     val estanciaId: String?,
+    /** El personal ya registró la salida: la estancia terminó. */
+    val estanciaFinalizada: Boolean = false,
     /** La pone el servidor al crear la estancia. */
     val horaEntrada: Instant?,
+
 )
 
 interface LlegadaRepository {

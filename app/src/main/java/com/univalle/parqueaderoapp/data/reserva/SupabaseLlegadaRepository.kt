@@ -24,6 +24,7 @@ internal data class ReservaLlegadaDto(
 @Serializable
 internal data class EstanciaLlegadaDto(
     val id: String,
+    val estado: String,
     @SerialName("hora_entrada") val horaEntrada: String? = null,
 )
 
@@ -55,11 +56,8 @@ class SupabaseLlegadaRepository(
 
         // La estancia solo existe después de que el personal escanea el QR de entrada.
         val estancia = supabase.postgrest.from("estancia")
-            .select(columns = Columns.raw("id, hora_entrada")) {
-                filter {
-                    eq("reserva_id", reservaId)
-                    eq("estado", "en_curso")
-                }
+            .select(columns = Columns.raw("id, estado, hora_entrada")) {
+                filter { eq("reserva_id", reservaId) }
                 limit(1)
             }
             .decodeList<EstanciaLlegadaDto>()
@@ -83,6 +81,7 @@ class SupabaseLlegadaRepository(
             placa = reserva.vehiculo?.placa,
             pagado = pagado,
             estanciaId = estancia?.id,
+            estanciaFinalizada = estancia?.estado == "finalizada",
             horaEntrada = estancia?.horaEntrada?.let {
                 runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull()
             },
