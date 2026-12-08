@@ -115,8 +115,9 @@ fun CalificacionScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
             CarasValoracion(
-                seleccion = estado.valoracion,
-                onClick = onValoracionClick
+                seleccionada = estado.valoracion,
+                onSeleccion = onValoracionClick,
+                habilitado = !estado.isLoading
             )
         }
 
