@@ -34,10 +34,12 @@ class SupabaseReservasCuentaRepository(
                 }
                 .decodeList<ReservaGuardadaDto>()
 
+            val adentro = reservasEnParqueadero(filas.map { it.id })
+
             Result.success(
                 filas.mapNotNull { fila ->
                     try {
-                        fila.aModelo()
+                        fila.aModelo()?.copy(enParqueadero = fila.id in adentro)
                     } catch (e: Exception) {
                         Log.w("ReservasCuenta", "Reserva con datos no válidos: ${e.message}")
                         null
@@ -49,6 +51,20 @@ class SupabaseReservasCuentaRepository(
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    private suspend fun reservasEnParqueadero(ids: List<String>): Set<String> {
+        if (ids.isEmpty()) return emptySet()
+        return supabase.postgrest.from("estancia")
+            .select(columns = Columns.raw("reserva_id")) {
+                filter {
+                    isIn("reserva_id", ids)
+                    eq("estado", "en_curso")
+                }
+            }
+            .decodeList<EstanciaReservaDto>()
+            .map { it.reservaId }
+            .toSet()
     }
 
     private companion object {

@@ -30,4 +30,5 @@ data class ReservaGuardada(
     /** Instante límite para llegar. */
     val venceEn: Instant,
     val creadaEn: Instant,
+    val enParqueadero: Boolean = false,
 )
