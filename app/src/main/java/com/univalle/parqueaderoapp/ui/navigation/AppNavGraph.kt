@@ -242,7 +242,10 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                     onVerDetalle = {
                         navController.navigate(AppScreens.DETALLE_PARQUEADERO_SCREEN) { launchSingleTop = true }
                     },
-                    onBarraNavegacionVisible = { barraNavegacionVisible = it }
+                    onBarraNavegacionVisible = { barraNavegacionVisible = it },
+                    onReservar = {
+                        navController.navigate(AppScreens.RESERVAR_SCREEN) { launchSingleTop = true }
+                    }
                 )
             }
 
