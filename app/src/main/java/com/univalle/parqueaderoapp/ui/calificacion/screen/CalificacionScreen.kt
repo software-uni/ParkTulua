@@ -101,7 +101,8 @@ fun CalificacionScreen(
                     ChipMotivo(
                         texto = stringResource(motivo.texto),
                         seleccionado = motivo in estado.motivos,
-                        onClick = { onMotivoClick(motivo) }
+                        onClick = { onMotivoClick(motivo) },
+                        enabled = !estado.isLoading
                     )
                 }
             }
@@ -110,6 +111,7 @@ fun CalificacionScreen(
                 valor = estado.comentario,
                 onValorChange = onComentarioChange,
                 textoAyuda = stringResource(R.string.calificacion_comentario_hint),
+                maxCaracteres = MAX_CARACTERES_COMENTARIO,
                 enabled = !estado.isLoading
             )
 
@@ -117,7 +119,7 @@ fun CalificacionScreen(
             CarasValoracion(
                 seleccionada = estado.valoracion,
                 onSeleccion = onValoracionClick,
-                habilitado = !estado.isLoading
+                enabled = !estado.isLoading
             )
         }
 

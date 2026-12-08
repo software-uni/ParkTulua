@@ -1,5 +1,6 @@
 package com.univalle.parqueaderoapp.ui.calificacion.screen
 
+const val MAX_CARACTERES_COMENTARIO = 500
 enum class ErrorCalificacion {
     SIN_CONEXION,
     YA_CALIFICADA,

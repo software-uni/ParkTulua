@@ -26,7 +26,7 @@ fun CarasValoracion(
     seleccionada: Valoracion?,
     onSeleccion: (Valoracion) -> Unit,
     modifier: Modifier = Modifier,
-    habilitado: Boolean = true
+    enabled: Boolean = true
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -50,7 +50,7 @@ fun CarasValoracion(
                     .aspectRatio(1f)
                     .selectable(
                         selected = activa,
-                        enabled = habilitado,
+                        enabled = enabled,
                         role = Role.RadioButton,
                         onClick = { onSeleccion(valoracion) }
                     ),

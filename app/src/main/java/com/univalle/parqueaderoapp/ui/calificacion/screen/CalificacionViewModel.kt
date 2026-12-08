@@ -38,7 +38,7 @@ class CalificacionViewModel(
     }
 
     fun onComentarioChange(texto: String) {
-        if (texto.length > 500) return
+        if (texto.length > MAX_CARACTERES_COMENTARIO) return
         _uiState.update { it.copy(comentario = texto, error = null) }
     }
 
