@@ -317,6 +317,9 @@ fun AppNavGraph(authViewModel: AuthViewModel = koinViewModel()) {
                             }
                         },
                         onReintentar = cuentaViewModel::cargar,
+                        onVerCodigo = { reserva ->
+                            navController.navigate(AppScreens.rutaLlegadaQr(reserva.id)) { launchSingleTop = true }
+                        },
                         onVerCronometro = {
                             navController.navigate(AppScreens.RESERVA_ACTIVA_SCREEN) { launchSingleTop = true }
                         },

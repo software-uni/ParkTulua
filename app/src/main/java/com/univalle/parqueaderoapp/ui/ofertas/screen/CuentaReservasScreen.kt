@@ -77,6 +77,7 @@ fun CuentaReservasScreen(
     onReintentar: () -> Unit,
     onVerCronometro: (ReservaGuardada) -> Unit,
     onVerHistorial: () -> Unit,
+    onVerCodigo: (ReservaGuardada) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -105,7 +106,7 @@ fun CuentaReservasScreen(
                     estado.activa?.let { activa ->
                         CuentaTarjetaActiva(reserva = activa, onVerCronometro = onVerCronometro)
                     }
-                    estado.anteriores.forEach { CuentaFilaAnterior(it) }
+                    estado.anteriores.forEach { CuentaFilaAnterior(it, onVerCodigo) }
                     TextButton(
                         onClick = onVerHistorial,
                         modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -262,7 +263,7 @@ private fun CuentaTarjetaActiva(
 }
 
 @Composable
-private fun CuentaFilaAnterior(reserva: ReservaGuardada) {
+private fun CuentaFilaAnterior(reserva: ReservaGuardada, onVerCodigo: (ReservaGuardada) -> Unit) {
     CuentaTarjetaBase {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(modifier = Modifier.weight(1f)) {
@@ -277,6 +278,11 @@ private fun CuentaFilaAnterior(reserva: ReservaGuardada) {
                 Text(text = detalle, fontSize = 12.sp, color = Neutro600)
             }
             CuentaEtiquetaEstado(reserva.estado)
+        }
+        if (reserva.estado == EstadoReserva.UTILIZADA) {
+            TextButton(onClick = { onVerCodigo(reserva) }) {
+                Text(text = "Ver código de retiro", fontWeight = FontWeight.SemiBold, color = Acento)
+            }
         }
     }
 }
