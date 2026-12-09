@@ -27,7 +27,7 @@ class CuentaReservasViewModel(
     fun cargar() {
         cargaEnCurso?.cancel()
         _uiState.update {
-            it.copy(cargando = it.activa == null && it.anteriores.isEmpty(), error = false)
+            it.copy(cargando = it.enParqueadero.isEmpty() && it.porLlegar.isEmpty() && it.anteriores.isEmpty(), error = false)
         }
         // Los sellos son un extra: si fallan, la pantalla de reservas sigue igual.
         sellosEnCurso?.cancel()
@@ -41,10 +41,13 @@ class CuentaReservasViewModel(
         cargaEnCurso = viewModelScope.launch {
             repositorio.obtenerReservas()
                 .onSuccess { reservas ->
-                    val activa = reservas.firstOrNull { it.estado.activa }
-                    val anteriores = reservas.filter { it.id != activa?.id }.take(MAX_ANTERIORES)
+                    val adentro = reservas.filter { it.enParqueadero }
+                    val porLlegar = reservas.filter { it.estado.activa && !it.enParqueadero }
+                    val anteriores = reservas
+                        .filter { !it.estado.activa && !it.enParqueadero }
+                        .take(MAX_ANTERIORES)
                     _uiState.update {
-                        it.copy(cargando = false, error = false, activa = activa, anteriores = anteriores)
+                        it.copy(cargando = false, error = false, enParqueadero = adentro, porLlegar = porLlegar, anteriores = anteriores)
                     }
                 }
                 .onFailure { causa ->

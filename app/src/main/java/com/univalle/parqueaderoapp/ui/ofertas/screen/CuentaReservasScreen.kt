@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -17,7 +18,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -77,6 +81,7 @@ fun CuentaReservasScreen(
     onReintentar: () -> Unit,
     onVerCronometro: (ReservaGuardada) -> Unit,
     onVerHistorial: () -> Unit,
+    onVerCodigo: (ReservaGuardada) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -85,7 +90,7 @@ fun CuentaReservasScreen(
             .background(FondoApp)
             .statusBarsPadding()
     ) {
-        CuentaEncabezado(nombre = nombre, onVolver = onVolver)
+        CuentaEncabezado()
 
         Column(
             modifier = Modifier
@@ -97,15 +102,39 @@ fun CuentaReservasScreen(
             when {
                 estado.cargando -> CuentaCargando()
                 estado.error -> CuentaError(onReintentar = onReintentar)
-                estado.vacio -> CuentaVacio()
+                estado.vacio -> {
+                    CuentaVacio()
+                }
                 else -> {
-                    val total = (if (estado.activa != null) 1 else 0) + estado.anteriores.size
                     SellosSeccion(sellos = estado.sellos)
-                    CuentaSeccion(total = total)
-                    estado.activa?.let { activa ->
-                        CuentaTarjetaActiva(reserva = activa, onVerCronometro = onVerCronometro)
+                    if (estado.enParqueadero.isNotEmpty()) {
+                        CuentaTitulo("En el parqueadero")
+                        estado.enParqueadero.forEach { reserva ->
+                            CuentaTarjetaBase {
+                                CuentaResumen(reserva, adentro = true)
+                                CuentaBoton("Ver código de retiro") { onVerCodigo(reserva) }
+                            }
+                        }
                     }
-                    estado.anteriores.forEach { CuentaFilaAnterior(it) }
+                    if (estado.porLlegar.isNotEmpty()) {
+                        CuentaTitulo("Por llegar")
+                        estado.porLlegar.forEachIndexed { indice, reserva ->
+                            CuentaTarjetaPorLlegar(
+                                reserva = reserva,
+                                onVerCodigo = onVerCodigo,
+                                onVerCronometro = onVerCronometro.takeIf { indice == 0 },
+                            )
+                        }
+                    }
+                    if (estado.anteriores.isNotEmpty()) {
+                        CuentaTitulo("Anteriores")
+                        CuentaTarjetaBase {
+                            estado.anteriores.forEachIndexed { indice, reserva ->
+                                if (indice > 0) HorizontalDivider(color = BordeSuave)
+                                CuentaFilaAnterior(reserva)
+                            }
+                        }
+                    }
                     TextButton(
                         onClick = onVerHistorial,
                         modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -124,67 +153,25 @@ fun CuentaReservasScreen(
 }
 
 @Composable
-private fun CuentaEncabezado(nombre: String?, onVolver: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        IconButton(onClick = onVolver) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.cuenta_reservas_volver),
-                tint = Neutro900,
-                modifier = Modifier.size(24.dp)
-            )
-        }
-        Column {
-            Text(
-                text = if (nombre.isNullOrBlank()) {
-                    stringResource(R.string.cuenta_reservas_saludo_sin_nombre)
-                } else {
-                    stringResource(R.string.cuenta_reservas_saludo, nombre)
-                },
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = Neutro900
-            )
-            Text(
-                text = stringResource(R.string.cuenta_reservas_subtitulo),
-                fontSize = 12.sp,
-                color = Neutro600
-            )
-        }
-    }
+private fun CuentaEncabezado() {
+    Text(
+        text = "Mis reservas",
+        fontSize = 24.sp,
+        fontWeight = FontWeight.Bold,
+        color = Neutro900,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp)
+    )
 }
 
 @Composable
-private fun CuentaSeccion(total: Int) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = stringResource(R.string.cuenta_reservas_guardadas),
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold,
-            color = Neutro900
-        )
-        Text(
-            text = if (total == 1) {
-                stringResource(R.string.cuenta_reservas_una)
-            } else {
-                stringResource(R.string.cuenta_reservas_varias, total)
-            },
-            fontSize = 12.sp,
-            color = Neutro600
-        )
-    }
+private fun CuentaTitulo(texto: String) {
+    Text(
+        text = texto,
+        fontSize = 16.sp,
+        fontWeight = FontWeight.Bold,
+        color = Neutro900,
+        modifier = Modifier.padding(top = 8.dp)
+    )
 }
 
 @Composable
@@ -202,11 +189,50 @@ private fun CuentaTarjetaBase(contenido: @Composable () -> Unit) {
 }
 
 @Composable
-private fun CuentaTarjetaActiva(
+private fun CuentaResumen(reserva: ReservaGuardada, adentro: Boolean = false) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(shape = RoundedCornerShape(14.dp), color = PrimarioClaro, modifier = Modifier.size(44.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(text = "P", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Primario)
+            }
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = reserva.parqueaderoNombre, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Neutro900)
+            val vehiculo = listOfNotNull(reserva.tipoVehiculo, reserva.placa).joinToString(" · ")
+            Text(text = vehiculo, fontSize = 13.sp, color = Neutro600)
+        }
+        if (adentro) {
+            Surface(shape = RoundedCornerShape(999.dp), color = DisponibleFondo) {
+                Text(
+                    text = "Adentro",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DisponibleTexto,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CuentaBoton(texto: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Primario, contentColor = Neutro0),
+        modifier = Modifier.fillMaxWidth().height(44.dp)
+    ) {
+        Text(text = texto, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun CuentaTarjetaPorLlegar(
     reserva: ReservaGuardada,
-    onVerCronometro: (ReservaGuardada) -> Unit,
+    onVerCodigo: (ReservaGuardada) -> Unit,
+    onVerCronometro: ((ReservaGuardada) -> Unit)?,
 ) {
-    // Se recalcula cada 15 segundos para que "Llega en N min" no quede desactualizado.
     val minutos by produceState(initialValue = minutosHasta(reserva.venceEn), reserva.venceEn) {
         while (true) {
             value = minutosHasta(reserva.venceEn)
@@ -215,26 +241,7 @@ private fun CuentaTarjetaActiva(
     }
 
     CuentaTarjetaBase {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Surface(shape = RoundedCornerShape(14.dp), color = PrimarioClaro, modifier = Modifier.size(44.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(text = "P", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Primario)
-                }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = reserva.parqueaderoNombre,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Neutro900
-                )
-                val vehiculo = listOfNotNull(reserva.tipoVehiculo, reserva.placa).joinToString(" · ")
-                if (vehiculo.isNotEmpty()) {
-                    Text(text = vehiculo, fontSize = 12.sp, color = Neutro600)
-                }
-            }
-            CuentaEtiquetaEstado(reserva.estado)
-        }
+        CuentaResumen(reserva)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -246,38 +253,30 @@ private fun CuentaTarjetaActiva(
                 } else {
                     stringResource(R.string.cuenta_reservas_tiempo_agotado)
                 },
-                fontSize = 13.sp,
+                fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = Neutro900
             )
-            Text(
-                text = stringResource(R.string.cuenta_reservas_ver_cronometro),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Acento,
-                modifier = Modifier.clickable { onVerCronometro(reserva) }
-            )
+            CuentaEtiquetaEstado(reserva.estado)
+        }
+        CuentaBoton("Ver QR de ingreso") { onVerCodigo(reserva) }
+        if (onVerCronometro != null) {
+            TextButton(onClick = { onVerCronometro(reserva) }, modifier = Modifier.fillMaxWidth()) {
+                Text(text = "Ver tiempo o cancelar", fontWeight = FontWeight.SemiBold, color = Acento)
+            }
         }
     }
 }
 
 @Composable
 private fun CuentaFilaAnterior(reserva: ReservaGuardada) {
-    CuentaTarjetaBase {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = reserva.parqueaderoNombre,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Neutro900
-                )
-                val detalle = listOfNotNull(fechaCorta(reserva.creadaEn), reserva.tipoVehiculo, reserva.placa)
-                    .joinToString(" · ")
-                Text(text = detalle, fontSize = 12.sp, color = Neutro600)
-            }
-            CuentaEtiquetaEstado(reserva.estado)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = reserva.parqueaderoNombre, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Neutro900)
+            val detalle = listOfNotNull(fechaCorta(reserva.creadaEn), reserva.placa).joinToString(" · ")
+            Text(text = detalle, fontSize = 12.sp, color = Neutro600)
         }
+        CuentaEtiquetaEstado(reserva.estado)
     }
 }
 
@@ -372,12 +371,12 @@ private fun CuentaConReservasPreview() {
     CuentaReservasScreen(
         estado = CuentaReservasUiState(
             cargando = false,
-            activa = ReservaGuardada(
+            porLlegar = listOf(ReservaGuardada(
                 id = "1", parqueaderoNombre = "Parqueadero Central",
                 tipoVehiculo = "Automóvil", placa = "TUL482",
                 estado = EstadoReserva.CONFIRMADA,
                 venceEn = ahora.plusSeconds(720), creadaEn = ahora
-            ),
+            )),
             anteriores = listOf(
                 ReservaGuardada(
                     id = "2", parqueaderoNombre = "Parqueadero Plaza",

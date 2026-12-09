@@ -81,6 +81,7 @@ import com.univalle.parqueaderoapp.ui.theme.TextoBoton
 fun MapaScreen(
     viewModel: MapaViewModel,
     onVerDetalle: () -> Unit,
+    onReservar: () -> Unit,
     onBarraNavegacionVisible: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
@@ -258,7 +259,8 @@ fun MapaScreen(
                                     p.nombre
                                 )
                             },
-                            onVerTodos = onVerDetalle
+                            onVerTodos = onVerDetalle,
+                            onReservar = if (seleccionado.cuposLibres > 0) onReservar else null
                         )
                     }
                     estado.sinResultados -> HojaSinResultados(

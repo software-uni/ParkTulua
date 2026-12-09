@@ -33,6 +33,11 @@ data class ReservaGuardadaDto(
 }
 
 @Serializable
+data class EstanciaReservaDto(
+    @SerialName("reserva_id") val reservaId: String,
+)
+
+@Serializable
 data class UsuarioUidDto(
     @SerialName("firebase_uid") val firebaseUid: String? = null,
 )

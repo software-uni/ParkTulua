@@ -160,8 +160,10 @@ fun LlegadaQrScreen(
                 }
 
                 else -> {
-                    TarjetaQr(estado = estado)
-                    Spacer(modifier = Modifier.height(14.dp))
+                    if (estado.horaEntrada == null) {
+                        TarjetaQr(estado = estado)
+                        Spacer(modifier = Modifier.height(14.dp))
+                    }
                     TarjetaCodigoRetiro(
                         codigo = estado.codigoRetiro,
                         visible = estado.codigoVisible,
